@@ -28,6 +28,12 @@
 
 ## Build and CI
 - Central package versions: `Directory.Packages.props`. Shared settings: `Directory.Build.props` (compiled Avalonia bindings).
-- The browser project needs the `wasm-tools` workload. Publish the demo with `dotnet publish src/FinanceCommandCenter.Browser -c Release -o <dir>`; the site is in `<dir>/wwwroot`.
+- The browser project needs the `wasm-tools` workload.
+
+## Online demo (D35)
+Live, private link: https://claude.ai/artifact/31h9by3iuTC1CyJq1Fgc8B (republish to the same URL at each milestone).
+1. `dotnet publish src/FinanceCommandCenter.Browser -c Release -o <pub>`
+2. `python3 tools/prepare_demo.py <pub>/wwwroot <dir>/site` renames the reserved `_framework`/`_content` folders, patches Avalonia.Browser's path to match and updates its integrity hash. It writes `<dir>/demo-files.json`.
+3. Publish `tools/demo-page.html` as the page, with `root` = `<dir>/site` and the files from `demo-files.json`, to the URL above.
 - Tests use Microsoft Testing Platform (`global.json` → `test.runner`). Run with `dotnet test --solution FinanceCommandCenter.slnx`.
 - `.github/workflows/windows-build.yml`: restore → build → test → self-contained publish of `FinanceCommandCenter.Desktop` → Inno Setup → artifact `FinanceCommandCenter-Setup`.

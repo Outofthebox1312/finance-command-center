@@ -10,6 +10,8 @@ All notable changes. Newest first. Each session should read the top entry to pic
 ### Added
 - **Online demo** `src/FinanceCommandCenter.Browser` (WebAssembly) with `DemoVault` (made-up data only, demo banner).
 - Headless screen tests that type into the real screens (50 tests in total, all passing on Linux).
+- Online demo published (private): https://claude.ai/artifact/31h9by3iuTC1CyJq1Fgc8B; `tools/prepare_demo.py` + `tools/demo-page.html` for republishing.
+- Windows CI run 46481480903 passed with the Avalonia app; installer still produced.
 - Publish guard: the build fails if Linux/macOS Avalonia platform assemblies (socket users) would ship; the IDE-previewer assemblies are a documented, tested exception (D36).
 
 ## [0.1.0] Phase 1, 2026-11-30

@@ -1,0 +1,12 @@
+<title>Finance Command Center Demo</title>
+<style>
+  /* Single light look, matching the app's own light theme. The app draws itself on a canvas. */
+  :root { --bg: #F4F6F8; --fg: #4B5563; color-scheme: light; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #out { position: fixed; inset: 0; }
+  .loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0 16px; text-align: center; }
+</style>
+<div id="loading" class="loading">Loading the demo… (made-up data only)</div>
+<div id="out"></div>
+<script type="module" src="./main.js"></script>
