@@ -10,7 +10,15 @@ All notable changes. Newest first. Each session should read the top entry to pic
 - **Import Centre** screen: choose or drag a workbook (Windows app), sample workbooks (online demo), verdict, per-sheet summary (SPEC §8), findings, and row tables. Nothing is saved yet (Phase 3).
 - Dutch formatting helper (€ 1.234,56, 28-11-2026) that does not depend on PC settings.
 - Synthetic sample workbooks (`SampleWorkbooks`), used by the demo and the tests.
-- 121 tests pass (cloud), including screen tests of the Import Centre.
+- 121 tests pass (cloud), including screen tests of the Import Centre. Windows CI run 46498717723 passed.
+- Online demo republished (version 2) with the Import Centre sample workbooks.
+
+### Next (start of the next session)
+- **Phase 3**: store approved rows in the encrypted database (import batches, original + normalised values, row numbers);
+  occurrence-aware matching against history (new / previously imported / exact duplicate / possible duplicate / changed);
+  Costs identity per D10, category conflicts per D19, bank Description fill-in per D12/D18; atomic import, rollback;
+  remembered sheet/column mappings and a mapping-confirmation screen. Then republish the demo and collect feedback.
+- The user chose to run Phase 3 in a fresh session (D20). The cloud environment "finance-command-center" installs .NET 10 + wasm-tools.
 
 ## [0.2.1] 2026-11-30
 ### Added
