@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FinanceCommandCenter.Presentation.ViewModels"
+             x:Class="FinanceCommandCenter.App.Views.SetupView"
+             x:DataType="vm:SetupViewModel">
+  <ScrollViewer>
+    <Border Classes="card" MaxWidth="560" Margin="24" HorizontalAlignment="Center" VerticalAlignment="Center">
+      <StackPanel>
+        <TextBlock Classes="heading" Text="Welcome! Create your password"/>
+        <TextBlock Classes="secondary"
+                   Text="Your financial data will be stored in an encrypted database on this PC. Choose a password to protect it."/>
+
+        <Border Background="{StaticResource DangerBackground}" BorderBrush="{StaticResource DangerBorder}"
+                BorderThickness="1" CornerRadius="6" Padding="14" Margin="0,16,0,4">
+          <StackPanel>
+            <TextBlock FontWeight="Bold" Foreground="{StaticResource DangerText}" Text="Important: there is no password recovery"/>
+            <TextBlock Foreground="{StaticResource DangerText}" Margin="0,6,0,0" Text="{Binding Warning}"/>
+          </StackPanel>
+        </Border>
+
+        <TextBlock Classes="label" Text="Password (at least 12 characters)"/>
+        <TextBox x:Name="PasswordInput" PasswordChar="•" Text="{Binding Password}"
+                 AutomationProperties.Name="Password"/>
+        <TextBlock Classes="error" Text="{Binding PasswordProblem}" IsVisible="{Binding PasswordProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+        <TextBlock Classes="hint" Text="{Binding PasswordHint}" IsVisible="{Binding PasswordHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+
+        <TextBlock Classes="label" Text="Repeat password"/>
+        <TextBox x:Name="ConfirmInput" PasswordChar="•" Text="{Binding ConfirmPassword}"
+                 AutomationProperties.Name="Repeat password"/>
+        <TextBlock Classes="error" Text="{Binding MismatchMessage}" IsVisible="{Binding MismatchMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+
+        <TextBlock Classes="label" Text="{Binding ConfirmationInstruction}"/>
+        <TextBox x:Name="ConfirmationInput" Text="{Binding ConfirmationText}" PlaceholderText="{Binding RequiredPhrase}"
+                 AutomationProperties.Name="Confirmation"/>
+
+        <Button Classes="primary" Margin="0,24,0,0" IsDefault="True"
+                Command="{Binding CreateCommand}" Content="Create encrypted database"/>
+        <TextBlock Classes="secondary" Margin="0,8,0,0" Text="Creating… this takes a moment." IsVisible="{Binding IsBusy}"/>
+        <TextBlock Classes="error" Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+      </StackPanel>
+    </Border>
+  </ScrollViewer>
+</UserControl>

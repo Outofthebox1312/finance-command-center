@@ -1,23 +1,21 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Windows-only tests for the WPF App. They only run in the GitHub Actions Windows build. -->
+  <!-- UI tests: the real Avalonia screens rendered headlessly. Runs on Linux (cloud) and Windows (CI). -->
   <PropertyGroup>
-    <TargetFramework>net10.0-windows</TargetFramework>
-    <UseWPF>true</UseWPF>
+    <TargetFramework>net10.0</TargetFramework>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
-    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
-  </PropertyGroup>
-  <!-- On Linux the project still compiles, but `dotnet test` skips it (WPF cannot run there). -->
-  <PropertyGroup Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
-    <IsTestProject>false</IsTestProject>
-    <IsTestingPlatformApplication>false</IsTestingPlatformApplication>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />
+    <PackageReference Include="Avalonia.Headless" />
+    <PackageReference Include="Avalonia.Skia" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\FinanceCommandCenter.App\FinanceCommandCenter.App.csproj" />
+    <ProjectReference Include="..\..\src\FinanceCommandCenter.Data\FinanceCommandCenter.Data.csproj" />
+    <!-- Referenced so its assembly (FinanceCommandCenter.dll) is included in the no-network check. -->
+    <ProjectReference Include="..\..\src\FinanceCommandCenter.Desktop\FinanceCommandCenter.Desktop.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\FinanceCommandCenter.Tests\Shared\NetworkReferenceInspector.cs" Link="Shared\NetworkReferenceInspector.cs" />

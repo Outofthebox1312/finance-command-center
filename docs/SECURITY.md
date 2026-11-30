@@ -18,12 +18,15 @@ A wrong password fails the GCM tag check, and the app says "Incorrect password".
 
 ## Memory and disk hygiene
 - Keys live in `SensitiveBytes` and are zeroed when the session locks or ends.
-- Limitation: WPF's `PasswordBox` returns a .NET `string`, which cannot be wiped from memory. The ViewModels clear their copy after each attempt.
+- Limitation: the password text box holds a .NET `string`, which cannot be wiped from memory. The ViewModels clear their copy after each attempt.
 - `temp_store=MEMORY`, `secure_delete=ON`; the WAL file is encrypted too (tested).
-- Error messages show only an error type, never data. The app writes no logs.
+- The app writes no logs. .NET's crash-dump writer (`createdump.exe`) is deleted from the published app, and publishing fails if it is present, so no memory dump with financial data can be written.
 
 ## Network
-The app makes no network requests. Automated tests fail if any app assembly, or any shipped third-party assembly (Microsoft.Data.Sqlite, SQLitePCLRaw, NSec, CommunityToolkit.Mvvm), references `System.Net.Http`, `System.Net.Sockets`, `System.Net.WebClient`, `System.Net.Requests`, WebSockets, Quic, Mail or HttpListener. Only fonts built into Windows are used.
+The app makes no network requests. Automated tests fail if any app assembly, or any shipped third-party assembly (Microsoft.Data.Sqlite, SQLitePCLRaw, NSec, CommunityToolkit.Mvvm), references `System.Net.Http`, `System.Net.Sockets`, `System.Net.WebClient`, `System.Net.Requests`, WebSockets, Quic, Mail or HttpListener. The Inter font is embedded in the app (no online fonts). Avalonia's Linux/macOS platform assemblies, which use sockets, are not shipped, and publishing fails if they are present. Reviewed exception (D36): Avalonia's IDE-previewer assemblies ship because Avalonia's controls link to them; they only connect when a developer's design tool launches the app, and our code is tested never to reference them.
+
+## Online demo
+The browser demo (D35) has **no encryption and no storage**: it keeps a made-up password in browser memory only, shows a permanent warning banner, and must never be used with real financial data.
 
 ## Dependencies and licences
 | Component | Licence | Native parts |

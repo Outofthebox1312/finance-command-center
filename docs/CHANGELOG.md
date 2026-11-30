@@ -2,6 +2,16 @@
 
 All notable changes. Newest first. Each session should read the top entry to pick up where the last one stopped.
 
+## [0.2.0] Avalonia + online demo, 2026-11-30
+### Changed
+- **UI moved from WPF to Avalonia 12.2** (D35). Same screens and behaviour: setup, unlock, shell with eight sections, Settings and Security.
+- Windows app is now `src/FinanceCommandCenter.Desktop` (exe still `FinanceCommandCenter.exe`; the installer is unchanged).
+- Ctrl+L now also works when nothing has keyboard focus; the navigation list gets focus after unlocking.
+### Added
+- **Online demo** `src/FinanceCommandCenter.Browser` (WebAssembly) with `DemoVault` (made-up data only, demo banner).
+- Headless screen tests that type into the real screens (50 tests in total, all passing on Linux).
+- Publish guard: the build fails if Linux/macOS Avalonia platform assemblies (socket users) would ship; the IDE-previewer assemblies are a documented, tested exception (D36).
+
 ## [0.1.0] Phase 1, 2026-11-30
 ### Added
 - .NET 10 solution `FinanceCommandCenter.slnx` with Core, Data, Presentation (all `net10.0`), the WPF App (`net10.0-windows`) and two test projects.

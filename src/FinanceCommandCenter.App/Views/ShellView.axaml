@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FinanceCommandCenter.Presentation.ViewModels"
+             x:Class="FinanceCommandCenter.App.Views.ShellView"
+             x:DataType="vm:ShellViewModel">
+  <UserControl.KeyBindings>
+    <KeyBinding Gesture="Ctrl+L" Command="{Binding LockCommand}"/>
+  </UserControl.KeyBindings>
+  <Grid ColumnDefinitions="260,*">
+    <!-- Navigation -->
+    <Border Background="{StaticResource NavBackground}">
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="Finance Command Center" Foreground="White"
+                   FontSize="17" FontWeight="SemiBold" Margin="22,22,20,18"/>
+        <Button DockPanel.Dock="Bottom" Command="{Binding LockCommand}" Margin="12,12,12,16" Padding="14,10"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                Background="Transparent" Foreground="{StaticResource NavForeground}"
+                ToolTip.Tip="Lock (Ctrl+L)">
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <!-- Simple padlock drawn as a vector (no icon font needed). -->
+            <Path Width="16" Height="18" Stretch="Uniform" Stroke="{StaticResource NavForeground}" StrokeThickness="1.6"
+                  Data="M7,10 L7,7 A5,5 0 0 1 17,7 L17,10 M5,10 L19,10 L19,21 L5,21 Z"/>
+            <TextBlock Text="Lock" VerticalAlignment="Center" Foreground="{StaticResource NavForeground}"/>
+          </StackPanel>
+        </Button>
+        <ListBox x:Name="NavList" Classes="nav" Margin="8,0" ItemsSource="{Binding Sections}" SelectedItem="{Binding SelectedSection}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:SectionViewModel">
+              <TextBlock Text="{Binding Title}"/>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Border>
+
+    <!-- Selected section -->
+    <ContentControl Grid.Column="1" Margin="32" Content="{Binding SelectedSection}"/>
+  </Grid>
+</UserControl>

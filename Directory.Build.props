@@ -3,8 +3,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <!-- Lets the WPF project compile on Linux (cloud development, see D23). -->
-    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <!-- Avalonia: compiled (type-checked) bindings everywhere. -->
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <Version>0.1.0</Version>
     <Company>Personal</Company>
     <Product>Personal Finance Command Center</Product>

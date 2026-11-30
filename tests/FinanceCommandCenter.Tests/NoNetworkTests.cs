@@ -16,10 +16,7 @@ public class NoNetworkTests
         Assert.Contains(assemblies, p => p.EndsWith("NSec.Cryptography.dll"));
         Assert.Contains(assemblies, p => p.EndsWith("Microsoft.Data.Sqlite.dll"));
 
-        var violations = assemblies
-            .SelectMany(a => NetworkReferenceInspector.FindForbiddenReferences(a).Select(r => $"{Path.GetFileName(a)} -> {r}"))
-            .ToList();
-        Assert.Empty(violations);
+        Assert.Empty(NetworkReferenceInspector.FindViolations(assemblies));
     }
 
     [Fact]

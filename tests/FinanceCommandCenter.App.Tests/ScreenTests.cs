@@ -1,0 +1,158 @@
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using FinanceCommandCenter.Core.Security;
+using FinanceCommandCenter.Data;
+using FinanceCommandCenter.Presentation.Demo;
+using FinanceCommandCenter.Presentation.ViewModels;
+
+namespace FinanceCommandCenter.App.Tests;
+
+/// <summary>
+/// Drives the real screens with simulated typing and key presses. If the environment variable
+/// PFCC_SCREENSHOT_DIR is set, a PNG of each screen is saved there (used for visual review).
+/// </summary>
+public class ScreenTests
+{
+    private static readonly KdfParameters FastKdf = new(KdfParameters.Argon2id, 1024, 1, 1);
+    private const string Passphrase = "lamp river orange seven";
+
+    [Fact]
+    public Task Typing_through_setup_then_lock_and_unlock_works_on_the_real_screens() => Ui.Run(async () =>
+    {
+        var dataDir = Path.Combine(Path.GetTempPath(), "pfcc-ui-tests", Guid.NewGuid().ToString("N"));
+        try
+        {
+            using var main = new MainViewModel(new LocalVault(dataDir, FastKdf));
+            var window = new MainWindow { DataContext = main, Width = 1200, Height = 780 };
+            window.Show();
+            Pump();
+            Screenshot(window, "1-setup");
+
+            // Type exactly like a user: password, Tab, repeat, Tab, confirmation, Enter.
+            var setup = Assert.IsType<SetupViewModel>(main.CurrentPage);
+            Find<TextBox>(window, "PasswordInput").Focus();
+            window.KeyTextInput(Passphrase);
+            window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.None);
+            window.KeyTextInput(Passphrase);
+            window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.None);
+            window.KeyTextInput(PasswordPolicy.RequiredConfirmationPhrase);
+            Pump();
+            Assert.Equal(Passphrase, setup.Password);
+            Assert.Equal(Passphrase, setup.ConfirmPassword);
+            Assert.True(setup.CreateCommand.CanExecute(null));
+            Screenshot(window, "2-setup-filled");
+
+            window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            await WaitFor(() => main.CurrentPage is ShellViewModel);
+            var shell = (ShellViewModel)main.CurrentPage!;
+            Pump();
+            Screenshot(window, "3-shell-overview");
+
+            shell.SelectedSection = shell.Sections[^1];
+            Pump();
+            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text?.StartsWith("SQLite3 Multiple Ciphers") == true);
+            Screenshot(window, "4-settings-security");
+
+            // Ctrl+L locks.
+            window.KeyPressQwerty(PhysicalKey.L, RawInputModifiers.Control);
+            Pump();
+            var unlock = Assert.IsType<UnlockViewModel>(main.CurrentPage);
+            Screenshot(window, "5-unlock");
+
+            Find<TextBox>(window, "PasswordInput").Focus();
+            window.KeyTextInput("wrong password entirely");
+            window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            await WaitFor(() => unlock.ErrorMessage is not null);
+            Pump();
+            Screenshot(window, "6-unlock-wrong");
+
+            Find<TextBox>(window, "PasswordInput").Focus();
+            window.KeyTextInput(Passphrase);
+            window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            await WaitFor(() => main.CurrentPage is ShellViewModel);
+            Assert.True(main.IsUnlocked);
+            window.Close();
+        }
+        finally
+        {
+            try { Directory.Delete(dataDir, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+    });
+
+    [Fact]
+    public Task Every_section_renders() => Ui.Run(async () =>
+    {
+        var vault = new DemoVault();
+        using var session = await vault.CreateAsync(Passphrase);
+        var shell = new ShellViewModel(session, () => { });
+        var window = new Window { Content = new Views.ShellView { DataContext = shell }, Width = 1200, Height = 780 };
+        window.Show();
+        foreach (var section in shell.Sections)
+        {
+            shell.SelectedSection = section;
+            Pump();
+            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == section.Title && t.Classes.Contains("heading"));
+        }
+        window.Close();
+    });
+
+    [Fact]
+    public Task Demo_mode_shows_the_made_up_data_banner() => Ui.Run(() =>
+    {
+        using var main = new MainViewModel(new DemoVault(), isDemo: true);
+        var window = new MainWindow { DataContext = main, Width = 1200, Height = 780 };
+        window.Show();
+        Pump();
+        Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text?.StartsWith("DEMO VERSION") == true && t.IsEffectivelyVisible);
+        Screenshot(window, "0-demo-banner");
+        window.Close();
+    });
+
+    [Fact]
+    public Task Real_app_does_not_show_the_demo_banner() => Ui.Run(() =>
+    {
+        var dataDir = Path.Combine(Path.GetTempPath(), "pfcc-ui-tests", Guid.NewGuid().ToString("N"));
+        using var main = new MainViewModel(new LocalVault(dataDir, FastKdf));
+        var window = new MainWindow { DataContext = main };
+        window.Show();
+        Pump();
+        Assert.DoesNotContain(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text?.StartsWith("DEMO VERSION") == true && t.IsEffectivelyVisible);
+        window.Close();
+    });
+
+    private static T Find<T>(Window window, string name) where T : Control =>
+        window.GetVisualDescendants().OfType<T>().First(c => c.Name == name);
+
+    private static void Pump()
+    {
+        Dispatcher.UIThread.RunJobs();
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static async Task WaitFor(Func<bool> condition)
+    {
+        for (var i = 0; i < 200 && !condition(); i++)
+        {
+            await Task.Delay(25);
+            Pump();
+        }
+        Assert.True(condition(), "Timed out waiting for the screen to change.");
+    }
+
+    private static void Screenshot(Window window, string name)
+    {
+        var dir = Environment.GetEnvironmentVariable("PFCC_SCREENSHOT_DIR");
+        if (string.IsNullOrEmpty(dir)) return;
+        Directory.CreateDirectory(dir);
+        Pump();
+        using var frame = window.CaptureRenderedFrame();
+        using var file = File.Create(Path.Combine(dir, name + ".png"));
+#pragma warning disable CS0618 // default PNG encoding is fine for review screenshots
+        frame?.Save(file);
+#pragma warning restore CS0618
+    }
+}

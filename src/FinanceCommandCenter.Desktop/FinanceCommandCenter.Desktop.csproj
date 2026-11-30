@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The real Windows app: Avalonia UI + encrypted database. Packaged by the Inno Setup installer. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>FinanceCommandCenter</AssemblyName>
+    <RootNamespace>FinanceCommandCenter.Desktop</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Windows platform only (not Avalonia.Desktop), so no Linux/macOS platform code is shipped. -->
+    <PackageReference Include="Avalonia.Win32" />
+    <PackageReference Include="Avalonia.Skia" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FinanceCommandCenter.App\FinanceCommandCenter.App.csproj" />
+    <ProjectReference Include="..\FinanceCommandCenter.Data\FinanceCommandCenter.Data.csproj" />
+  </ItemGroup>
+
+  <!--
+    Privacy rule 3 (no network), D36: Linux/macOS platform assemblies (which use sockets for D-Bus and
+    accessibility) must never ship. Publishing FAILS if any of them is present.
+  -->
+  <ItemGroup>
+    <NonShippedAssembly Include="Avalonia.FreeDesktop.AtSpi;Avalonia.FreeDesktop;Avalonia.X11;Avalonia.Native;Avalonia.Headless" />
+  </ItemGroup>
+  <!-- Privacy rule 4: no crash dumps. Remove .NET's dump writer so a dump can never be created, even if
+       DOTNET_DbgEnableMiniDump is set on the PC. -->
+  <Target Name="RemoveCrashDumpTool" AfterTargets="Publish">
+    <Delete Files="$(PublishDir)createdump.exe;$(PublishDir)createdump" />
+  </Target>
+  <Target Name="VerifyNoNetworkAssembliesPublished" AfterTargets="RemoveCrashDumpTool">
+    <ItemGroup>
+      <_ForbiddenPublished Include="@(NonShippedAssembly->'$(PublishDir)%(Identity).dll')" Condition="Exists('$(PublishDir)%(Identity).dll')" />
+    </ItemGroup>
+    <Error Condition="'@(_ForbiddenPublished)' != ''" Text="Privacy check failed: these assemblies must not ship with the app: @(_ForbiddenPublished)" />
+    <Error Condition="Exists('$(PublishDir)createdump.exe')" Text="Privacy check failed: createdump.exe must not ship with the app." />
+  </Target>
+</Project>

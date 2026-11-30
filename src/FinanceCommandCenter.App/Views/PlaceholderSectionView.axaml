@@ -1,0 +1,15 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FinanceCommandCenter.Presentation.ViewModels"
+             x:Class="FinanceCommandCenter.App.Views.PlaceholderSectionView"
+             x:DataType="vm:PlaceholderSectionViewModel">
+  <StackPanel>
+    <TextBlock Classes="heading" Text="{Binding Title}"/>
+    <Border Classes="card" HorizontalAlignment="Left" MaxWidth="640">
+      <StackPanel>
+        <TextBlock Text="{Binding Description}"/>
+        <TextBlock Classes="secondary" Margin="0,8,0,0" Text="{Binding ComingIn}"/>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

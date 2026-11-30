@@ -13,8 +13,11 @@ Phases follow SPEC §24. Status reflects tested work only.
 | 6 | Interactive dashboard and calculations | Planned |
 | 7 | Analytics, reports and goals | Planned |
 | 8 | Backups (must include `vault.key.json`), exports, security validation | Planned |
-| 9 | Benchmarking, UX refinement (dark theme, system theme), final testing | Planned |
+| 9 | Benchmarking, UX refinement (dark theme, system theme, navigation icons), final testing | Planned |
 | 10 | Installer polish and documentation | Planned |
+
+## How the user tests
+Each milestone republishes the **online demo** (made-up data). The installer is built by CI on every push; the user installs at the end (D35).
 
 ## Backlog picked up along the way
 - Change-password screen in Settings and Security (logic exists: `LocalVault.ChangePasswordAsync`).

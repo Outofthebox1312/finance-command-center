@@ -5,10 +5,12 @@
 |---|---|---|---|
 | `src/FinanceCommandCenter.Core` | net10.0 | Domain, security rules (password policy, key wrapping, vault file), interfaces (`IVault`, `IKeyDerivation`). Later: import engine, calculations. No UI, no network. | (none) |
 | `src/FinanceCommandCenter.Data` | net10.0 | Encrypted SQLite (`EncryptedDatabase`, `SchemaMigrations`), Argon2id (`Argon2idKeyDerivation`), `LocalVault` (implements `IVault`). | Core, Microsoft.Data.Sqlite.Core, SQLite3MC.PCLRaw.bundle, NSec.Cryptography |
-| `src/FinanceCommandCenter.Presentation` | net10.0 | MVVM ViewModels (CommunityToolkit.Mvvm). No WPF, so they are testable on Linux. | Core |
-| `src/FinanceCommandCenter.App` | net10.0-windows (WPF) | Views (XAML), start-up, culture (nl-NL formatting), single-instance guard. | all of the above |
+| `src/FinanceCommandCenter.Presentation` | net10.0 | MVVM ViewModels (CommunityToolkit.Mvvm), no UI framework. Also `DemoVault`, the in-memory store used only by the online demo. | Core |
+| `src/FinanceCommandCenter.App` | net10.0 | Shared **Avalonia** views (`.axaml`), styles, `App`, `MainWindow`/`MainView`. The host chooses the store via `App.CreateMainViewModel`. | Presentation, Avalonia |
+| `src/FinanceCommandCenter.Desktop` | net10.0 (published win-x64) | **The Windows app** `FinanceCommandCenter.exe`: Avalonia.Win32 + Skia, `LocalVault` in `%LOCALAPPDATA%`, nl-NL culture, single-instance guard. Publish fails if Linux/macOS Avalonia parts are present (D36). | App, Data |
+| `src/FinanceCommandCenter.Browser` | net10.0-browser | **Online demo** (WebAssembly): same screens, `DemoVault`, made-up data only, demo banner. | App |
 | `tests/FinanceCommandCenter.Tests` | net10.0 | xUnit v3 tests, run in the cloud and on Windows. | Core, Data, Presentation |
-| `tests/FinanceCommandCenter.App.Tests` | net10.0-windows | WPF tests; only run on Windows (skipped on Linux). | App |
+| `tests/FinanceCommandCenter.App.Tests` | net10.0 | Avalonia headless screen tests (real rendering, simulated typing, optional screenshots via `PFCC_SCREENSHOT_DIR`) and the no-network check for the desktop app and UI libraries. | App, Data, Desktop |
 
 ## Screen flow
 `MainViewModel` checks `IVault.GetState()`:
@@ -25,6 +27,7 @@
 | `finance.db` (+ `-wal`, `-shm`) | Encrypted SQLite database |
 
 ## Build and CI
-- Central package versions: `Directory.Packages.props`. Shared settings: `Directory.Build.props` (`EnableWindowsTargeting` lets the WPF project compile on Linux).
+- Central package versions: `Directory.Packages.props`. Shared settings: `Directory.Build.props` (compiled Avalonia bindings).
+- The browser project needs the `wasm-tools` workload. Publish the demo with `dotnet publish src/FinanceCommandCenter.Browser -c Release -o <dir>`; the site is in `<dir>/wwwroot`.
 - Tests use Microsoft Testing Platform (`global.json` → `test.runner`). Run with `dotnet test --solution FinanceCommandCenter.slnx`.
-- `.github/workflows/windows-build.yml`: restore → build → test (incl. Windows UI tests) → self-contained publish → Inno Setup → artifact `FinanceCommandCenter-Setup`.
+- `.github/workflows/windows-build.yml`: restore → build → test → self-contained publish of `FinanceCommandCenter.Desktop` → Inno Setup → artifact `FinanceCommandCenter-Setup`.

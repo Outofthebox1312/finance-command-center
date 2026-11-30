@@ -14,6 +14,7 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
   TESTINGPLATFORM_TELEMETRY_OPTOUT: '1'
   DOTNET_NOLOGO: '1'
+  AVALONIA_TELEMETRY_OPTOUT: '1'
 
 jobs:
   build:
@@ -40,6 +41,10 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      - name: Install WebAssembly build tools (for the browser demo project)
+        if: steps.sln.outputs.exists == 'true'
+        run: dotnet workload install wasm-tools
+
       - name: Restore
         if: steps.sln.outputs.exists == 'true'
         run: dotnet restore "${{ steps.sln.outputs.path }}"
@@ -48,7 +53,7 @@ jobs:
         if: steps.sln.outputs.exists == 'true'
         run: dotnet build "${{ steps.sln.outputs.path }}" -c Release --no-restore
 
-      - name: Test (all tests, including Windows-only UI tests)
+      - name: Test (logic tests and headless screen tests)
         if: steps.sln.outputs.exists == 'true'
         run: dotnet test --solution "${{ steps.sln.outputs.path }}" -c Release --no-build --report-trx --results-directory "${{ github.workspace }}\TestResults"
 
@@ -61,8 +66,8 @@ jobs:
           if-no-files-found: ignore
 
       - name: Publish self-contained app
-        if: steps.sln.outputs.exists == 'true' && hashFiles('src/FinanceCommandCenter.App/*.csproj') != ''
-        run: dotnet publish src/FinanceCommandCenter.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o publish
+        if: steps.sln.outputs.exists == 'true' && hashFiles('src/FinanceCommandCenter.Desktop/*.csproj') != ''
+        run: dotnet publish src/FinanceCommandCenter.Desktop -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o publish
 
       - name: Build installer (Inno Setup)
         if: steps.sln.outputs.exists == 'true' && hashFiles('installer/*.iss') != ''

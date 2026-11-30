@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using FinanceCommandCenter.Core.Storage;
 
 namespace FinanceCommandCenter.Presentation.ViewModels;
@@ -15,11 +16,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private ObservableObject? _currentPage;
 
-    public MainViewModel(IVault vault)
+    public MainViewModel(IVault vault, bool isDemo = false)
     {
         _vault = vault;
+        IsDemo = isDemo;
         ShowStartPage();
     }
+
+    /// <summary>True in the online browser demo (D35): made-up data only, nothing saved or encrypted.</summary>
+    public bool IsDemo { get; }
+
+    public string DemoNotice { get; } =
+        "DEMO VERSION: runs in your browser with made-up data only. Nothing is saved or encrypted. Never enter real financial data here.";
 
     public bool IsUnlocked => _session is not null;
 
@@ -56,6 +64,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _session = null;
         OnPropertyChanged(nameof(IsUnlocked));
         ShowStartPage();
+    }
+
+    /// <summary>Window-wide Ctrl+L. Does nothing unless the app is unlocked.</summary>
+    [RelayCommand]
+    private void LockShortcut()
+    {
+        if (IsUnlocked) Lock();
     }
 
     public void Dispose()

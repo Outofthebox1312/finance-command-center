@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <!--
+    Online DEMO of the same screens (D35). Runs entirely in the browser with an in-memory demo store and
+    made-up data only. It has no encrypted database and must never be used with real financial data.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-browser</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- No ICU data file: smaller download; dates are formatted with fixed patterns. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Browser" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FinanceCommandCenter.App\FinanceCommandCenter.App.csproj" />
+  </ItemGroup>
+</Project>

@@ -3,7 +3,7 @@
 Claude Code reads this file at the start of every session. Follow it strictly.
 
 ## What we are building
-A private, offline Windows desktop app (C# / WPF / .NET 10 LTS). It imports the user's monthly Excel workbooks into an encrypted local history database and shows an interactive financial dashboard.
+A private, offline Windows desktop app (C# / Avalonia UI / .NET 10 LTS; WPF was replaced by Avalonia, see D35). It imports the user's monthly Excel workbooks into an encrypted local history database and shows an interactive financial dashboard.
 - Requirements: `docs/SPEC.md` (Master Build Prompt V3).
 - Decisions that **override** the spec: `docs/DECISIONS.md`. Read both before starting any phase.
 
@@ -25,14 +25,15 @@ A private, offline Windows desktop app (C# / WPF / .NET 10 LTS). It imports the 
 - **Never claim something works unless a test or a run has shown it.** Report test results honestly.
 - Commit with git before and after every significant change, with clear messages. Never rewrite history.
 - Keep `docs/CHANGELOG.md`, `docs/ROADMAP.md` and `docs/ARCHITECTURE.md` up to date.
-- Suggested structure: `src/FinanceCommandCenter.App` (WPF), `src/FinanceCommandCenter.Core` (domain, calculations, import engine, no UI), `src/FinanceCommandCenter.Data` (encrypted SQLite), `tests/...` (xUnit).
+- Structure: `src/FinanceCommandCenter.Core` (domain, calculations, import engine, no UI), `src/FinanceCommandCenter.Data` (encrypted SQLite), `src/FinanceCommandCenter.Presentation` (UI-free ViewModels + demo store), `src/FinanceCommandCenter.App` (shared Avalonia views), `src/FinanceCommandCenter.Desktop` (the Windows app), `src/FinanceCommandCenter.Browser` (online demo), `tests/...` (xUnit v3).
 
 ## Where the code is built (see D23)
 - Development happens in **Claude Code online (cloud, Linux)** on the private GitHub repo `finance-command-center`.
-- Put everything that isn't UI in projects targeting `net10.0`, so it builds and tests on Linux: Core, Data, the import engine, calculations, encryption. Only `FinanceCommandCenter.App` targets `net10.0-windows` with WPF. Set `<EnableWindowsTargeting>true</EnableWindowsTargeting>` so it still compiles on Linux.
-- WPF screens can't be displayed in the cloud. Keep ViewModels free of UI so they can be unit-tested on Linux. Put Windows-only UI tests in a separate test project that runs only on the GitHub Actions Windows build.
+- Every project targets `net10.0`, so everything builds and tests on Linux, including the screens (Avalonia headless tests in `tests/FinanceCommandCenter.App.Tests` can save screenshots when `PFCC_SCREENSHOT_DIR` is set). Keep ViewModels free of UI.
+- The cloud needs the .NET 10 SDK (`apt-get install dotnet-sdk-10.0`) and the `wasm-tools` workload (`dotnet workload install wasm-tools`) for the browser project.
+- **Online demo (D35):** the user tests the app as a browser demo (`FinanceCommandCenter.Browser`, published as a private claude.ai Artifact) that uses `DemoVault` and **made-up data only**. At each milestone, republish the demo and send the link. The user installs the Windows app at the end; the installer is still built by CI every time.
 - `.github/workflows/windows-build.yml` builds, tests and creates the installer on Windows. Keep it passing. The Inno Setup script goes in `installer/FinanceCommandCenter.iss` and writes to `installer/Output/`.
-- At each milestone, tell the user exactly how to download the installer from GitHub (Actions → latest run → Artifacts) and what to click through. Collect their feedback with multiple-choice questions.
+- At each milestone, give the user the updated online demo link and collect feedback with multiple-choice questions. When they want to install, tell them how to download the installer from GitHub (Actions → latest run → Artifacts).
 - If `dotnet` isn't installed in the cloud session, install the .NET 10 SDK using Microsoft's official dotnet-install script. If the network blocks it, tell the user which network-access setting to change.
 - Never commit real data. Fixtures must be generated synthetically by code.
 

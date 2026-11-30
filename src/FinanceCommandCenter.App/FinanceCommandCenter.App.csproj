@@ -1,16 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!-- Shared Avalonia UI (views only). Used by the Windows desktop app AND the browser demo (D35). -->
   <PropertyGroup>
-    <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
-    <UseWPF>true</UseWPF>
-    <AssemblyName>FinanceCommandCenter</AssemblyName>
-    <RootNamespace>FinanceCommandCenter.App</RootNamespace>
-    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\FinanceCommandCenter.Core\FinanceCommandCenter.Core.csproj" />
-    <ProjectReference Include="..\FinanceCommandCenter.Data\FinanceCommandCenter.Data.csproj" />
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\FinanceCommandCenter.Presentation\FinanceCommandCenter.Presentation.csproj" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,13 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FinanceCommandCenter.Presentation.ViewModels"
+             x:Class="FinanceCommandCenter.App.MainView"
+             x:DataType="vm:MainViewModel"
+             Background="{StaticResource WindowBackground}">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" IsVisible="{Binding IsDemo}" Background="{StaticResource DemoBackground}" Padding="16,8">
+      <TextBlock Foreground="{StaticResource DemoText}" FontWeight="SemiBold" Text="{Binding DemoNotice}"/>
+    </Border>
+    <ContentControl Content="{Binding CurrentPage}"/>
+  </DockPanel>
+</UserControl>

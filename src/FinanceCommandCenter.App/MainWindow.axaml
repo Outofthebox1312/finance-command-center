@@ -1,0 +1,14 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:FinanceCommandCenter.App"
+        xmlns:vm="using:FinanceCommandCenter.Presentation.ViewModels"
+        x:DataType="vm:MainViewModel"
+        x:Class="FinanceCommandCenter.App.MainWindow"
+        Title="Personal Finance Command Center"
+        Width="1200" Height="780" MinWidth="900" MinHeight="600"
+        WindowStartupLocation="CenterScreen">
+  <Window.KeyBindings>
+    <KeyBinding Gesture="Ctrl+L" Command="{Binding LockShortcutCommand}"/>
+  </Window.KeyBindings>
+  <app:MainView/>
+</Window>

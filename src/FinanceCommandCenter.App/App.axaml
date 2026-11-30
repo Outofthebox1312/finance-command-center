@@ -1,0 +1,109 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FinanceCommandCenter.Presentation.ViewModels"
+             xmlns:views="using:FinanceCommandCenter.App.Views"
+             x:Class="FinanceCommandCenter.App.App"
+             RequestedThemeVariant="Light">
+  <!-- Which view draws which ViewModel. -->
+  <Application.DataTemplates>
+    <DataTemplate DataType="vm:SetupViewModel"><views:SetupView/></DataTemplate>
+    <DataTemplate DataType="vm:UnlockViewModel"><views:UnlockView/></DataTemplate>
+    <DataTemplate DataType="vm:ProblemViewModel"><views:ProblemView/></DataTemplate>
+    <DataTemplate DataType="vm:ShellViewModel"><views:ShellView/></DataTemplate>
+    <DataTemplate DataType="vm:PlaceholderSectionViewModel"><views:PlaceholderSectionView/></DataTemplate>
+    <DataTemplate DataType="vm:SecuritySectionViewModel"><views:SecuritySectionView/></DataTemplate>
+  </Application.DataTemplates>
+
+  <Application.Resources>
+    <!-- Light theme colours. The font (Inter) is embedded in the app: no online fonts. -->
+    <SolidColorBrush x:Key="WindowBackground" Color="#F4F6F8"/>
+    <SolidColorBrush x:Key="CardBackground" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="NavBackground" Color="#1F2A37"/>
+    <SolidColorBrush x:Key="NavForeground" Color="#E5E7EB"/>
+    <SolidColorBrush x:Key="NavHover" Color="#2B3747"/>
+    <SolidColorBrush x:Key="NavSelected" Color="#374151"/>
+    <SolidColorBrush x:Key="Accent" Color="#1D6F5F"/>
+    <SolidColorBrush x:Key="AccentHover" Color="#175A4D"/>
+    <SolidColorBrush x:Key="TextPrimary" Color="#111827"/>
+    <SolidColorBrush x:Key="TextSecondary" Color="#4B5563"/>
+    <SolidColorBrush x:Key="BorderBrushLight" Color="#D1D5DB"/>
+    <SolidColorBrush x:Key="DangerBackground" Color="#FDECEC"/>
+    <SolidColorBrush x:Key="DangerBorder" Color="#E5A3A3"/>
+    <SolidColorBrush x:Key="DangerText" Color="#9B1C1C"/>
+    <SolidColorBrush x:Key="DemoBackground" Color="#FFF4CE"/>
+    <SolidColorBrush x:Key="DemoText" Color="#6B4E00"/>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme/>
+
+    <Style Selector="TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style Selector="TextBlock.heading">
+      <Setter Property="FontSize" Value="24"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Margin" Value="0,0,0,12"/>
+    </Style>
+    <Style Selector="TextBlock.label">
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Margin" Value="0,14,0,6"/>
+    </Style>
+    <Style Selector="TextBlock.secondary">
+      <Setter Property="Foreground" Value="{StaticResource TextSecondary}"/>
+    </Style>
+    <Style Selector="TextBlock.error">
+      <Setter Property="Foreground" Value="{StaticResource DangerText}"/>
+      <Setter Property="Margin" Value="0,4,0,0"/>
+    </Style>
+    <Style Selector="TextBlock.hint">
+      <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+      <Setter Property="Margin" Value="0,4,0,0"/>
+    </Style>
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{StaticResource CardBackground}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource BorderBrushLight}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="Padding" Value="32"/>
+    </Style>
+    <Style Selector="Button.primary">
+      <Setter Property="Background" Value="{StaticResource Accent}"/>
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Padding" Value="20,10"/>
+      <Setter Property="CornerRadius" Value="6"/>
+    </Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource AccentHover}"/>
+      <Setter Property="Foreground" Value="White"/>
+    </Style>
+    <Style Selector="Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource AccentHover}"/>
+      <Setter Property="Foreground" Value="White"/>
+    </Style>
+
+    <!-- Navigation list -->
+    <Style Selector="ListBox.nav">
+      <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    <Style Selector="ListBox.nav ListBoxItem">
+      <Setter Property="Padding" Value="14,10"/>
+      <Setter Property="Margin" Value="0,2"/>
+      <Setter Property="CornerRadius" Value="6"/>
+      <Setter Property="Foreground" Value="{StaticResource NavForeground}"/>
+    </Style>
+    <Style Selector="ListBox.nav ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource NavHover}"/>
+      <Setter Property="Foreground" Value="White"/>
+    </Style>
+    <Style Selector="ListBox.nav ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource NavSelected}"/>
+      <Setter Property="Foreground" Value="White"/>
+    </Style>
+    <Style Selector="ListBox.nav ListBoxItem TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource NavForeground}"/>
+    </Style>
+  </Application.Styles>
+</Application>
