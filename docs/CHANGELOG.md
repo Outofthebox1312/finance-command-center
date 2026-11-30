@@ -9,6 +9,7 @@ All notable changes. Newest first. Each session should read the top entry to pic
 - **Import Centre**: SPEC §8 counts per sheet, "Needs your review" list with stored and incoming versions side by side and a safe choice pre-selected (D47), one-click approval saved in one transaction, import history with confirmed **rollback**, and a **column mapping** screen for renamed headers that is remembered (D49).
 - **Account Overview** and **Costs** show the stored history (D50).
 - Online demo: a "Next month's workbook" sample to try the monthly flow; the demo keeps its history in browser memory only.
+- Windows CI run 46511104410 passed (build, tests, installer). Online demo republished (version 3).
 - Tests: 158 pass in the cloud (contract tests run against both the encrypted store and the demo store; atomic failure; no readable text in the database file; screen tests of review, approve and rollback).
 
 ### Next (start of the next session)

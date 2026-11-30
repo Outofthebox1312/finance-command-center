@@ -7,7 +7,7 @@ Phases follow SPEC §24. Status reflects tested work only.
 | 0 | Workbook inspection, research, architecture, security decisions | Done (DECISIONS D1–D23) |
 | 1 | Desktop project, authentication, encrypted database, navigation | **Done**: 45 Linux tests + 47 on Windows CI pass; installer built (see CHANGELOG) |
 | 2 | Exact Excel schema recognition and import engine | **Done** (tests pass; see CHANGELOG 0.3.0) |
-| 3 | Historical database and monthly incremental importing (first usable milestone, D2) | **Done** in the cloud (tests pass; see CHANGELOG 0.4.0). Waiting for the Windows CI run and the user's demo feedback |
+| 3 | Historical database and monthly incremental importing (first usable milestone, D2) | **Done** in the cloud (tests pass; see CHANGELOG 0.4.0). Windows CI run 46511104410 passed; waiting for the user's demo feedback |
 | 4 | Account management and Costs management | Next |
 | 5 | Reconciliation and data integrity | Planned |
 | 6 | Interactive dashboard and calculations | Planned |
