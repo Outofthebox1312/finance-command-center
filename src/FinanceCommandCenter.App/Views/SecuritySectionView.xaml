@@ -1,0 +1,38 @@
+<UserControl x:Class="FinanceCommandCenter.App.Views.SecuritySectionView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel>
+      <TextBlock Style="{StaticResource Heading}" Text="{Binding Title}"/>
+      <Border Style="{StaticResource Card}" HorizontalAlignment="Left" MaxWidth="760">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+          </Grid.ColumnDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+          <TextBlock Grid.Row="0" Style="{StaticResource Label}" Margin="0,0,24,8" Text="Database encryption"/>
+          <TextBlock Grid.Row="0" Grid.Column="1" Margin="0,0,0,8" Text="{Binding Info.Cipher}"/>
+          <TextBlock Grid.Row="1" Style="{StaticResource Label}" Margin="0,0,24,8" Text="Encryption library"/>
+          <TextBlock Grid.Row="1" Grid.Column="1" Margin="0,0,0,8" Text="{Binding Info.EncryptionLibraryVersion}"/>
+          <TextBlock Grid.Row="2" Style="{StaticResource Label}" Margin="0,0,24,8" Text="Password protection"/>
+          <TextBlock Grid.Row="2" Grid.Column="1" Margin="0,0,0,8" Text="{Binding Info.KeyDerivation}"/>
+          <TextBlock Grid.Row="3" Style="{StaticResource Label}" Margin="0,0,24,8" Text="Database file"/>
+          <TextBlock Grid.Row="3" Grid.Column="1" Margin="0,0,0,8" Text="{Binding Info.DatabasePath}"/>
+          <TextBlock Grid.Row="4" Style="{StaticResource Label}" Margin="0,0,24,8" Text="Created"/>
+          <TextBlock Grid.Row="4" Grid.Column="1" Margin="0,0,0,8" Text="{Binding CreatedLocal}"/>
+          <TextBlock Grid.Row="5" Style="{StaticResource Label}" Margin="0,0,24,8" Text="Schema version"/>
+          <TextBlock Grid.Row="5" Grid.Column="1" Margin="0,0,0,8" Text="{Binding Info.SchemaVersion}"/>
+          <TextBlock Grid.Row="6" Style="{StaticResource Label}" Margin="0,0,24,0" Text="Network"/>
+          <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding OfflineStatement}"/>
+        </Grid>
+      </Border>
+      <TextBlock Style="{StaticResource Secondary}" Margin="0,16,0,0"
+                 Text="Changing your password, backups and restore come in later phases. Press Ctrl+L at any time to lock."/>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

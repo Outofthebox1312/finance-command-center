@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FinanceCommandCenter.App/FinanceCommandCenter.App.csproj" />
+    <Project Path="src/FinanceCommandCenter.Core/FinanceCommandCenter.Core.csproj" />
+    <Project Path="src/FinanceCommandCenter.Data/FinanceCommandCenter.Data.csproj" />
+    <Project Path="src/FinanceCommandCenter.Presentation/FinanceCommandCenter.Presentation.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FinanceCommandCenter.App.Tests/FinanceCommandCenter.App.Tests.csproj" />
+    <Project Path="tests/FinanceCommandCenter.Tests/FinanceCommandCenter.Tests.csproj" />
+  </Folder>
+</Solution>

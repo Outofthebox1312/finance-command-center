@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- UI-free ViewModels (MVVM). Unit-tested on Linux; the WPF App only draws them. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FinanceCommandCenter.Core\FinanceCommandCenter.Core.csproj" />
+  </ItemGroup>
+</Project>

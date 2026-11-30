@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Cross-platform tests (run in the cloud on Linux and in the Windows build). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\FinanceCommandCenter.Core\FinanceCommandCenter.Core.csproj" />
+    <ProjectReference Include="..\..\src\FinanceCommandCenter.Data\FinanceCommandCenter.Data.csproj" />
+    <ProjectReference Include="..\..\src\FinanceCommandCenter.Presentation\FinanceCommandCenter.Presentation.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

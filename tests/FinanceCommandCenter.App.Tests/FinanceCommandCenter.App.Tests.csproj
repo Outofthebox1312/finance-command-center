@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Windows-only tests for the WPF App. They only run in the GitHub Actions Windows build. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+  </PropertyGroup>
+  <!-- On Linux the project still compiles, but `dotnet test` skips it (WPF cannot run there). -->
+  <PropertyGroup Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
+    <IsTestProject>false</IsTestProject>
+    <IsTestingPlatformApplication>false</IsTestingPlatformApplication>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\FinanceCommandCenter.App\FinanceCommandCenter.App.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\FinanceCommandCenter.Tests\Shared\NetworkReferenceInspector.cs" Link="Shared\NetworkReferenceInspector.cs" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>
