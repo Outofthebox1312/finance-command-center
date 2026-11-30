@@ -36,4 +36,21 @@ names the code that implements it. Tests: `tests/FinanceCommandCenter.Tests/Impo
 | D1 | **Bank:** rows with identical Transaction Date, valuedate, Initial amount, Cost and Amount left are flagged as possible duplicates (identical balances are unlikely to be legitimate). All rows are kept. | `DuplicateFinder.FindBank` |
 | D2 | **Costs:** identical Date, Cost, Currency, Description (case and spacing ignored), Name 1 and Name 2 are flagged; all are kept, because repeated purchases can be real. | `DuplicateFinder.FindCosts` |
 
-Comparison against the history database (new / previously imported / changed, occurrence-aware) is Phase 3.
+## E. Comparing a workbook with the history (Phase 3)
+
+Code: `Core/History/HistoryMatcher.cs` (classification) and `Core/History/HistoryStoreBase.cs` (applying and rollback).
+Text is compared after A8 normalisation **and ignoring capitals**; stored text is never changed by this.
+
+| # | Rule | Code |
+|---|---|---|
+| E1 | **Bank key** = account profile + Transaction Date + valuedate + Initial amount + Cost + Amount left (D18). Description is not part of the key. Matching is **one-to-one by occurrence**: if history holds *n* rows with a key and the file holds *m*, then min(*n*, *m*) are *previously imported*. Rows with the same description are paired first. | `MatchBank` passes 1–2 |
+| E2 | **Bank description:** same key, history has no description, file has one → *description fill-in* (default: fill in, D12). Both have one and they differ → *possible change* (default: keep stored, D18). File has none → previously imported (stored one kept). | `MatchBank` pass 2 |
+| E3 | **Bank extra copies:** a row whose key already exists in history (all copies used) or already appeared as new earlier in the same file → *exact duplicate* (default: skip, because identical balances twice means double entry). | `MatchBank` pass 3 |
+| E4 | **Bank near match:** an unmatched row that shares at least **3 of the 5** key values (dates and amounts) with a stored row that is not in this file, and whose date lies inside the file's date range → *possible change*, shown side by side (default: keep stored). Otherwise → *new*. | `BankSimilarity` |
+| E5 | **Costs identity (D10)** = Date + Cost + Currency + Description. Pass 1: also same Name 1, Name 2, Category, Categories 2 (the imported values) → *previously imported*. Pass 2: same people, categories differ → *category update* (default: update), or *category conflict* when the app holds a correction that differs from Excel (D19; default: keep the app correction, which still refreshes the stored Excel value so the same question is not asked again). Pass 3: same identity, different people → *possible change* (default: keep stored). | `MatchCosts` passes 1–3 |
+| E6 | **Costs extra occurrence:** one more identical purchase than history holds → *possible duplicate*, **added by default** (occurrence-aware: repeat purchases are real). | `MatchCosts` pass 4 |
+| E7 | **Costs near match:** same Description, stored row not in this file, inside the file's date range, and either the same date or the same Cost + Currency within 31 days → *possible change* (default: keep stored). Otherwise → *new*. | `MatchCosts` pass 4 |
+| E8 | **Missing rows (D9):** stored rows not matched by this file are counted ("in history but not in this file") and never removed. | `ImportPlan.*Summary.NotInWorkbook` |
+| E9 | **Applying** is one database transaction. Every change to an existing row stores the full row before and after (`record_versions`). A plan made before the history changed is refused (`history_revision`). | `HistoryStoreBase.ApplyImport` |
+| E10 | **Rollback** of an import: rows it added get status `rolled_back` (never physically deleted); each change it made is reversed **only if the row still looks exactly as that import left it**; otherwise the later change is kept and counted. | `HistoryStoreBase.Rollback` |
+| E11 | **Storage of money:** exact decimal text in invariant culture (`-45.10`), dates as `yyyy-MM-dd`. No floating point anywhere. | `SqliteHistoryStore` |

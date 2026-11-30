@@ -2,6 +2,18 @@
 
 All notable changes. Newest first. Each session should read the top entry to pick up where the last one stopped.
 
+## [0.4.0] Phase 3: history database and monthly importing, 2026-11-30
+### Added
+- **History database** (encrypted, schema v2): import batches, bank transactions, Costs records, before/after versions, remembered column names and layouts (D46).
+- **Comparison with history** (FORMULAS.md §E): occurrence-aware matching; previously imported, new, exact duplicates, possible duplicates, description fill-ins (D12), possible changes (D18), category updates (D10) and category conflicts (D19). Rows missing from a newer file are kept (D9).
+- **Import Centre**: SPEC §8 counts per sheet, "Needs your review" list with stored and incoming versions side by side and a safe choice pre-selected (D47), one-click approval saved in one transaction, import history with confirmed **rollback**, and a **column mapping** screen for renamed headers that is remembered (D49).
+- **Account Overview** and **Costs** show the stored history (D50).
+- Online demo: a "Next month's workbook" sample to try the monthly flow; the demo keeps its history in browser memory only.
+- Tests: 158 pass in the cloud (contract tests run against both the encrypted store and the demo store; atomic failure; no readable text in the database file; screen tests of review, approve and rollback).
+
+### Next (start of the next session)
+- Check the Windows CI run for this branch, collect the user's demo feedback, then **Phase 4**: account profiles (name, currency), Costs management (category corrections using the stored overrides, tags, splits, bulk edit).
+
 ## [0.3.0] Phase 2: Excel recognition and import engine, 2026-11-30
 ### Added
 - **Import engine** (`Core/Import`): in-memory .xlsx reading (ClosedXML), sheet recognition by headers first and names second (renamed sheets, reordered columns, `Sheet1` legacy name), tolerant header matching (D41), and format problems that stop the import (D42).

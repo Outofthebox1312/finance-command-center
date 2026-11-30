@@ -63,3 +63,12 @@ Add each new decision at the bottom with a date. Never put real financial data i
 | D44 | Account profile | Until account settings exist (Phase 4), bank rows use the profile "Main account", EUR (D4). The preview shows it. |
 | D45 | Demo imports | The online demo can only analyse generated sample workbooks. Real files are refused, and there is no file dialog in the demo. |
 
+
+| # | Topic | Decision (2026-11-30, Phase 3) |
+|---|---|---|
+| D46 | History storage | Schema v2: `import_batches`, `bank_transactions`, `cost_records`, `record_versions`, `header_aliases`, `import_formats`. Stable internal ids (AUTOINCREMENT, never reused). Excel row number, batch id and the original cell values are stored with every row. Rows are never physically deleted; rollback marks them `rolled_back`. |
+| D47 | Matching rules and safe defaults | As in FORMULAS.md §E. Defaults that change nothing in the history are pre-selected for every uncertain case (possible change → keep stored; bank exact duplicate → skip; category conflict → keep app correction). Description fill-ins and Excel category updates are pre-selected as *update* (D10/D12). An extra identical purchase is *added* (occurrence rule). Every case is listed for review before approval. |
+| D48 | One logic, two stores | The import/rollback rules live once in `HistoryStoreBase`; the encrypted SQLite store and the demo's in-memory store only persist. Both pass the same contract tests. |
+| D49 | Remembered mappings | A renamed column is confirmed once on a mapping screen and stored as a header alias for that dataset; the sheet name, header row and column positions of every approved import are remembered and compared next time ("same layout as your last import"). |
+| D50 | History screens | Account Overview and Costs show the stored history read-only in Phase 3 (newest first, max 300 rows listed). Editing, filtering and account settings follow in Phase 4. |
+| D51 | Checks with nothing new | Approving a workbook that adds nothing still records an import batch (0 added), so the import history shows every approved check. |

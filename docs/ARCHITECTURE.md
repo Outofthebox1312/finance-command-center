@@ -18,12 +18,27 @@
 `DuplicateFinder` → `ImportPreview` (counts, records, findings). `ImportAnalyzer.Analyze` runs the whole chain.
 It is pure logic: nothing is stored. The Import Centre ViewModel turns the preview into display lines.
 
+## History and monthly import (Phase 3)
+`ImportAnalyzer` (preview) → `HistoryMatcher.Plan(preview, store)` → `ImportPlan` (each row: kind, reason, options, decision)
+→ the user reviews in the Import Centre → `IHistoryStore.ApplyImport(plan)` (one transaction) → `ImportBatchInfo`.
+`IHistoryStore.Rollback(batchId)` reverses one import. Rules: `HistoryStoreBase` (Core); persistence:
+`SqliteHistoryStore` (Data, encrypted file) and `InMemoryHistoryStore` (Presentation/Demo, online demo only).
+`IUnlockedSession.History` gives the store of the open session. Formulas: FORMULAS.md §E.
+
+| Table (schema v2) | Content |
+|---|---|
+| `import_batches` | One row per approved import: file name/size, time, counts, rollback time |
+| `bank_transactions` / `cost_records` | History rows, original cell values (JSON), batch id, Excel row, status |
+| `record_versions` | Full row before/after every change (imports, rollbacks, app corrections) |
+| `header_aliases` / `import_formats` | Confirmed renamed columns; last approved layout per sheet |
+
 ## Screen flow
 `MainViewModel` checks `IVault.GetState()`:
 - `NotCreated` → **Setup** → creates key file + database → **Shell**
 - `Ready` → **Unlock** → **Shell**
 - `KeyFileMissing` / `DatabaseMissing` → **Problem** screen (never overwrites data)
 
+**Shell**: Account Overview and Costs show the stored history; the Import Centre imports and rolls back.
 **Shell** → Lock (button or Ctrl+L) closes the database, wipes the key and returns to **Unlock**.
 
 ## Data on disk (`%LOCALAPPDATA%\PersonalFinanceCommandCenter\`)

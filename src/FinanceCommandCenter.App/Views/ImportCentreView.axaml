@@ -260,7 +260,7 @@
         <ItemsControl x:Name="BatchList" ItemsSource="{Binding Batches}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:BatchLine">
-              <Grid ColumnDefinitions="60,140,*,150,110" Margin="0,3">
+              <Grid ColumnDefinitions="50,150,*,190,110" Margin="0,3">
                 <TextBlock Classes="cell secondary" VerticalAlignment="Center" Text="{Binding Id, StringFormat='#{0}'}"/>
                 <TextBlock Classes="cell" Grid.Column="1" VerticalAlignment="Center" Text="{Binding When}"/>
                 <StackPanel Grid.Column="2" VerticalAlignment="Center">

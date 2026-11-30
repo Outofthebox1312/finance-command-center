@@ -115,7 +115,7 @@ public class ScreenTests
     {
         var vault = new DemoVault();
         using var session = await vault.CreateAsync(Passphrase);
-        var import = new ImportCentreViewModel(isDemo: true, picker: null);
+        var import = new ImportCentreViewModel(isDemo: true, picker: null, session.History);
         var shell = new ShellViewModel(session, () => { }, import);
         var window = new Window { Content = new Views.ShellView { DataContext = shell }, Width = 1280, Height = 900 };
         window.Show();
@@ -131,6 +131,62 @@ public class ScreenTests
             Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == import.Verdict && t.IsEffectivelyVisible);
             Screenshot(window, "8-import-" + key);
         }
+        window.Close();
+    });
+
+    [Fact]
+    public Task Monthly_import_review_approve_and_rollback_on_the_real_screens() => Ui.Run(async () =>
+    {
+        var vault = new DemoVault();
+        using var session = await vault.CreateAsync(Passphrase);
+        var import = new ImportCentreViewModel(isDemo: true, picker: null, session.History);
+        var shell = new ShellViewModel(session, () => { }, import);
+        var window = new Window { Content = new Views.ShellView { DataContext = shell }, Width = 1280, Height = 900 };
+        window.Show();
+        shell.SelectedSection = import;
+        Pump();
+
+        await import.LoadSampleCommand.ExecuteAsync("clean");
+        Pump();
+        var approve = Find<Button>(window, "ApproveButton");
+        Assert.True(approve.IsEffectivelyVisible);
+        Assert.StartsWith("Approve import: add 71", approve.Content as string);
+        Screenshot(window, "9-import-first-preview");
+        approve.Command!.Execute(null); // same as a click
+        Pump();
+        Assert.True(Find<Border>(window, "SuccessBox").IsEffectivelyVisible);
+        Assert.True(Find<ItemsControl>(window, "BatchList").IsEffectivelyVisible);
+        Screenshot(window, "10-import-saved");
+
+        await import.LoadSampleCommand.ExecuteAsync("next-month");
+        Pump();
+        var combos = window.GetVisualDescendants().OfType<ComboBox>().Where(c => c.Name == "DecisionCombo").ToList();
+        Assert.Equal(2, combos.Count);
+        Assert.All(combos, c => Assert.NotNull(c.SelectedItem));
+        // The user changes a decision with the drop-down: the approve button updates.
+        var description = combos.Single(c => c.DataContext is ReviewItemViewModel { Kind: Core.History.MatchKind.PossibleChange });
+        description.SelectedIndex = description.Items.Cast<DecisionOption>().ToList().FindIndex(o => o.Value == Core.History.RowDecision.UpdateExisting);
+        Pump();
+        Assert.Equal("Approve import: add 16, update 2", Find<Button>(window, "ApproveButton").Content);
+        Find<ScrollViewer>(window, "Scroller").Offset = new Avalonia.Vector(0, 520);
+        Screenshot(window, "11-import-next-month-review");
+        Find<Button>(window, "ApproveButton").Command!.Execute(null);
+        Pump();
+
+        shell.SelectedSection = shell.Sections.Single(s => s.Title == "Account Overview");
+        Pump();
+        Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Name == "CountLine" && t.Text!.StartsWith("52 transaction(s)"));
+        Screenshot(window, "12-account-overview-history");
+        shell.SelectedSection = shell.Sections.Single(s => s.Title == "Costs");
+        Pump();
+        Screenshot(window, "13-costs-history");
+
+        shell.SelectedSection = import;
+        Pump();
+        import.AskRollbackCommand.Execute(import.Batches[0]);
+        Pump();
+        Assert.True(Find<Button>(window, "ConfirmRollbackButton").IsEffectivelyVisible);
+        Screenshot(window, "14-rollback-confirm");
         window.Close();
     });
 
