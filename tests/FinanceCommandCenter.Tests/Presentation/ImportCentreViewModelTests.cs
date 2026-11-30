@@ -174,15 +174,16 @@ public class ImportCentreViewModelTests
         using var session = await TestSupport.NewVault(dir).CreateAsync(TestSupport.GoodPassword, TestContext.Current.CancellationToken);
         var import = new ImportCentreViewModel(isDemo: false, picker: new FakePicker(new PickedFile("2026-10.xlsx", SampleWorkbooks.Clean())), session.History);
         var shell = new ShellViewModel(session, () => { }, import);
-        var bank = Assert.IsType<HistorySectionViewModel>(shell.Sections.Single(s => s.Title == "Account Overview"));
+        var bank = Assert.IsType<AccountOverviewViewModel>(shell.Sections.Single(s => s.Title == "Account Overview"));
         var costs = Assert.IsType<HistorySectionViewModel>(shell.Sections.Single(s => s.Title == "Costs"));
-        Assert.True(bank.IsEmpty);
+        Assert.False(bank.HasRows);
 
         await import.ChooseFileCommand.ExecuteAsync(null);
         import.ApproveCommand.Execute(null);
-        Assert.False(bank.IsEmpty);
-        Assert.Equal(39, bank.BankRows.Count);
-        Assert.True(DateOnly.ParseExact(bank.BankRows[0].Date, "dd-MM-yyyy") >= DateOnly.ParseExact(bank.BankRows[^1].Date, "dd-MM-yyyy"));
+        Assert.True(bank.HasRows);
+        Assert.Equal(39, bank.Rows.Count);
+        Assert.True(DateOnly.ParseExact(bank.Rows[0].Date, "dd-MM-yyyy") >= DateOnly.ParseExact(bank.Rows[^1].Date, "dd-MM-yyyy"));
+        Assert.NotEqual("-", bank.Accounts[0].Balance);
         Assert.Equal(32, costs.CostRows.Count);
         Assert.Contains("32 purchase(s)", costs.CountLine);
     }

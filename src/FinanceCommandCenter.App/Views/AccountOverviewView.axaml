@@ -1,0 +1,161 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FinanceCommandCenter.Presentation.ViewModels"
+             x:Class="FinanceCommandCenter.App.Views.AccountOverviewView"
+             x:DataType="vm:AccountOverviewViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="0,0,8,24">
+      <TextBlock Classes="heading" Text="{Binding Title}"/>
+      <TextBlock Classes="secondary" Text="{Binding Description}" MaxWidth="760" HorizontalAlignment="Left"/>
+
+      <Border x:Name="MessageBox" Margin="0,12,0,0" CornerRadius="6" Padding="14,10" Background="{StaticResource OkBackground}"
+              IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <TextBlock FontWeight="SemiBold" Foreground="{StaticResource OkText}" Text="{Binding Message}"/>
+      </Border>
+      <TextBlock x:Name="ErrorText" Classes="error" Text="{Binding ErrorMessage}"
+                 IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+
+      <!-- Account cards -->
+      <ItemsControl x:Name="AccountCards" Margin="0,16,0,0" ItemsSource="{Binding Accounts}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:AccountCardViewModel">
+            <Border Classes="card" Padding="18" Margin="0,0,16,16" Width="340">
+              <StackPanel Spacing="4">
+                <TextBlock FontWeight="SemiBold" FontSize="16" Text="{Binding Name}"/>
+                <TextBlock Classes="secondary" FontSize="12" Text="{Binding Subtitle}"/>
+                <TextBlock x:Name="BalanceText" FontSize="26" FontWeight="SemiBold" Margin="0,8,0,0" FontFeatures="+tnum" Text="{Binding Balance}"/>
+                <Border CornerRadius="4" Padding="8,4" HorizontalAlignment="Left" Background="{StaticResource WarnBackground}" IsVisible="{Binding IsUncertain}">
+                  <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource WarnText}" Text="Balance not certain"/>
+                </Border>
+                <TextBlock Classes="secondary" FontSize="12" Text="{Binding BalanceNote}"/>
+                <TextBlock FontSize="12" Margin="0,6,0,0" Text="{Binding Range}"/>
+                <TextBlock FontSize="12" Foreground="{StaticResource WarnText}" Text="{Binding Warnings}" IsVisible="{Binding HasWarnings}"/>
+                <TextBlock FontSize="12" Foreground="{StaticResource OkText}" Text="{Binding Warnings}" IsVisible="{Binding !HasWarnings}"/>
+                <WrapPanel Margin="0,10,0,0">
+                  <Button Margin="0,0,8,0" Content="Edit"
+                          Command="{Binding $parent[ItemsControl].((vm:AccountOverviewViewModel)DataContext).EditCommand}" CommandParameter="{Binding}"/>
+                  <Button Margin="0,0,8,0" Content="Make default" IsVisible="{Binding CanMakeDefault}"
+                          Command="{Binding $parent[ItemsControl].((vm:AccountOverviewViewModel)DataContext).MakeDefaultCommand}" CommandParameter="{Binding}"/>
+                  <Button Content="Remove" IsVisible="{Binding CanRemove}"
+                          Command="{Binding $parent[ItemsControl].((vm:AccountOverviewViewModel)DataContext).AskRemoveCommand}" CommandParameter="{Binding}"/>
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Button x:Name="AddAccountButton" HorizontalAlignment="Left" Content="+ Add account" Command="{Binding NewAccountCommand}"/>
+
+      <!-- Confirm removal -->
+      <Border Margin="0,12,0,0" CornerRadius="6" Padding="14,10" Background="{StaticResource WarnBackground}" IsVisible="{Binding HasPendingRemoval}">
+        <StackPanel Spacing="8">
+          <TextBlock FontWeight="SemiBold" Text="{Binding PendingRemovalText}"/>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="primary" Content="Remove account" Command="{Binding ConfirmRemoveCommand}"/>
+            <Button Content="Cancel" Command="{Binding CancelRemoveCommand}"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- Account editor -->
+      <Border x:Name="AccountEditor" Classes="card" Padding="20" Margin="0,16,0,0" MaxWidth="620" HorizontalAlignment="Left" IsVisible="{Binding IsEditing}">
+        <StackPanel>
+          <TextBlock FontWeight="SemiBold" FontSize="16" Text="{Binding EditTitle}"/>
+          <TextBlock Classes="label" Text="Name"/>
+          <TextBox x:Name="AccountNameInput" Text="{Binding EditName}" MaxLength="60"/>
+          <TextBlock Classes="label" Text="Type"/>
+          <ComboBox x:Name="AccountTypeCombo" MinWidth="240" ItemsSource="{Binding TypeOptions}" SelectedItem="{Binding EditType}"/>
+          <TextBlock Classes="label" Text="Group (optional, for example 'Personal' or 'Family')"/>
+          <TextBox x:Name="AccountGroupInput" Text="{Binding EditGroup}" MaxLength="60"/>
+          <TextBlock Classes="label" Text="Currency"/>
+          <TextBox x:Name="AccountCurrencyInput" Width="100" HorizontalAlignment="Left" MaxLength="3" Text="{Binding EditCurrency}" IsEnabled="{Binding CanEditCurrency}"/>
+          <TextBlock Classes="secondary" FontSize="12" Margin="0,4,0,0" Text="{Binding CurrencyNote}"/>
+          <TextBlock x:Name="EditErrorText" Classes="error" Text="{Binding EditError}"
+                     IsVisible="{Binding EditError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+          <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,16,0,0">
+            <Button x:Name="SaveAccountButton" Classes="primary" Content="Save account" Command="{Binding SaveAccountCommand}"/>
+            <Button Content="Cancel" Command="{Binding CancelEditCommand}"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- Group totals -->
+      <StackPanel IsVisible="{Binding HasGroupTotals}">
+        <TextBlock Classes="section" Text="Totals per group"/>
+        <TextBlock Classes="secondary" Margin="0,0,0,8" Text="The latest balance of each account in the group, added per currency. Different currencies are never added together."/>
+        <ItemsControl ItemsSource="{Binding GroupTotals}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:GroupTotalLine">
+              <Grid ColumnDefinitions="200,200,160,*" Margin="0,3">
+                <TextBlock FontWeight="SemiBold" Text="{Binding Group}"/>
+                <TextBlock Grid.Column="1" Classes="secondary" Text="{Binding Detail}"/>
+                <TextBlock Grid.Column="2" FontWeight="SemiBold" TextAlignment="Right" FontFeatures="+tnum" Text="{Binding Total}"/>
+                <TextBlock Grid.Column="3" Margin="16,0,0,0" FontSize="12" Foreground="{StaticResource WarnText}" Text="{Binding Note}"/>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+
+      <!-- Balance checks -->
+      <TextBlock Classes="section" Text="Balance checks"/>
+      <TextBlock x:Name="DiscrepancyLine" Classes="secondary" Text="{Binding DiscrepancyLine}"/>
+      <ItemsControl x:Name="DiscrepancyList" Margin="0,8,0,0" IsVisible="{Binding HasDiscrepancies}" ItemsSource="{Binding Discrepancies}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:DiscrepancyLine">
+            <Border Margin="0,0,0,6" Padding="12,8" CornerRadius="6" Background="{StaticResource WarnBackground}">
+              <Grid ColumnDefinitions="160,100,*">
+                <TextBlock FontWeight="SemiBold" Text="{Binding Account}"/>
+                <TextBlock Grid.Column="1" Text="{Binding Date}"/>
+                <TextBlock Grid.Column="2" Text="{Binding Text}"/>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <!-- Transactions -->
+      <TextBlock Classes="section" Text="Transactions"/>
+      <StackPanel Orientation="Horizontal" Spacing="12">
+        <ComboBox x:Name="AccountFilter" MinWidth="220" ItemsSource="{Binding FilterOptions}" SelectedItem="{Binding SelectedFilter}"/>
+        <TextBox x:Name="BankSearch" Width="300" Watermark="Search description or amount" Text="{Binding SearchText}"/>
+      </StackPanel>
+      <TextBlock x:Name="CountLine" Margin="0,12,0,12" FontWeight="SemiBold" Text="{Binding CountLine}"/>
+      <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+        <StackPanel IsVisible="{Binding HasRows}">
+          <Border Background="{StaticResource TableHeader}" Padding="10,6" CornerRadius="4">
+            <Grid ColumnDefinitions="150,100,100,120,120,120,260,100">
+              <TextBlock Classes="headcell" Text="Account"/>
+              <TextBlock Classes="headcell" Grid.Column="1" Text="Date"/>
+              <TextBlock Classes="headcell" Grid.Column="2" Text="Value date"/>
+              <TextBlock Classes="headcell" Grid.Column="3" Text="Before" TextAlignment="Right"/>
+              <TextBlock Classes="headcell" Grid.Column="4" Text="Movement" TextAlignment="Right"/>
+              <TextBlock Classes="headcell" Grid.Column="5" Text="After" TextAlignment="Right"/>
+              <TextBlock Classes="headcell" Grid.Column="6" Text="Description" Margin="12,0,0,0"/>
+              <TextBlock Classes="headcell" Grid.Column="7" Text="Source"/>
+            </Grid>
+          </Border>
+          <ItemsControl ItemsSource="{Binding Rows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:AccountTransactionLine">
+                <Grid ColumnDefinitions="150,100,100,120,120,120,260,100" Margin="10,4">
+                  <TextBlock Classes="cell" Text="{Binding Account}"/>
+                  <TextBlock Classes="cell" Grid.Column="1" Text="{Binding Date}"/>
+                  <TextBlock Classes="cell" Grid.Column="2" Text="{Binding ValueDate}"/>
+                  <TextBlock Classes="cell" Grid.Column="3" Text="{Binding Before}" TextAlignment="Right"/>
+                  <TextBlock Classes="cell" Grid.Column="4" Text="{Binding Cost}" TextAlignment="Right" FontWeight="SemiBold"/>
+                  <TextBlock Classes="cell" Grid.Column="5" Text="{Binding After}" TextAlignment="Right"/>
+                  <TextBlock Classes="cell" Grid.Column="6" Text="{Binding Description}" Margin="12,0,0,0"/>
+                  <TextBlock Classes="cell secondary" Grid.Column="7" Text="{Binding Source}"/>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </ScrollViewer>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

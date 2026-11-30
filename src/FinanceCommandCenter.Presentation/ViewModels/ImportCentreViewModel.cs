@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FinanceCommandCenter.Core.Accounts;
 using FinanceCommandCenter.Core.Formatting;
 using FinanceCommandCenter.Core.History;
 using FinanceCommandCenter.Core.Import;
@@ -36,7 +37,37 @@ public sealed partial class ImportCentreViewModel : SectionViewModel
         _history = history;
         _time = time ?? TimeProvider.System;
         Samples = isDemo ? [.. SampleWorkbooks.All] : [];
+        RefreshAccounts();
         RefreshHistory();
+    }
+
+    /// <summary>The account the bank sheet belongs to (SPEC §15: independent import profiles).</summary>
+    public ObservableCollection<AccountProfile> Accounts { get; } = [];
+    public bool HasSeveralAccounts => Accounts.Count > 1;
+
+    [ObservableProperty]
+    private AccountProfile? _selectedAccount;
+
+    partial void OnSelectedAccountChanged(AccountProfile? oldValue, AccountProfile? newValue)
+    {
+        // Check the same workbook again for the newly chosen account.
+        if (oldValue is not null && newValue is not null && oldValue.Id != newValue.Id && _lastFile is not null && !IsBusy)
+            _ = AnalyseAsync(_lastFile);
+    }
+
+    /// <summary>Reloads the account list (after accounts were edited), keeping the choice where possible.</summary>
+    public void RefreshAccounts()
+    {
+        var keep = SelectedAccount?.Id;
+        var list = _history?.ListAccounts() ?? [AccountRules.DefaultProfile()];
+        Accounts.Clear();
+        foreach (var a in list) Accounts.Add(a);
+        // Set the field directly: refreshing the list must not trigger a new analysis.
+#pragma warning disable MVVMTK0034 // set the field on purpose: a refreshed list must not trigger the change handler
+        _selectedAccount = Accounts.FirstOrDefault(a => a.Id == keep) ?? Accounts.FirstOrDefault(a => a.IsDefault) ?? Accounts.FirstOrDefault();
+#pragma warning restore MVVMTK0034
+        OnPropertyChanged(nameof(SelectedAccount));
+        OnPropertyChanged(nameof(HasSeveralAccounts));
     }
 
     /// <summary>Raised after an import or rollback changed the history, so other sections can refresh.</summary>
@@ -141,10 +172,11 @@ public sealed partial class ImportCentreViewModel : SectionViewModel
         try
         {
             var now = _time.GetUtcNow();
+            var profile = (SelectedAccount ?? AccountRules.DefaultProfile()).ToBankProfile();
             var aliases = _history is null
                 ? HeaderAliases.None
                 : new HeaderAliases(_history.GetHeaderAliases(DatasetKind.Bank), _history.GetHeaderAliases(DatasetKind.Costs));
-            var preview = await Task.Run(() => ImportAnalyzer.Analyze(file.Content, file.Name, BankProfile.Default, now, aliases));
+            var preview = await Task.Run(() => ImportAnalyzer.Analyze(file.Content, file.Name, profile, now, aliases));
             var plan = _history is not null && preview.CanProceed ? HistoryMatcher.Plan(preview, _history) : null;
             _lastFile = file;
             Show(preview, plan);
@@ -177,6 +209,10 @@ public sealed partial class ImportCentreViewModel : SectionViewModel
             HistoryChanged?.Invoke(this, EventArgs.Empty);
         }
         catch (StaleImportPlanException ex)
+        {
+            ErrorMessage = ex.Message;
+        }
+        catch (AccountRuleException ex)
         {
             ErrorMessage = ex.Message;
         }
@@ -252,7 +288,7 @@ public sealed partial class ImportCentreViewModel : SectionViewModel
         Clear();
         Preview = p;
         Plan = plan;
-        FileLine = $"{p.FileName} · {DutchFormat.FileSize(p.FileSize)} · checked {p.AnalysedAt.ToLocalTime():dd-MM-yyyy HH:mm} · account profile: {p.Profile.AccountName} ({p.Profile.Currency})";
+        FileLine = $"{p.FileName} · {DutchFormat.FileSize(p.FileSize)} · checked {p.AnalysedAt.ToLocalTime():dd-MM-yyyy HH:mm} · bank sheet goes to: {p.Profile.Label} ({p.Profile.Currency})";
 
         var errors = p.Issues.Count(i => i.Severity == IssueSeverity.Error);
         var warnings = p.Issues.Count(i => i.Severity == IssueSeverity.Warning);
@@ -381,7 +417,7 @@ public sealed partial class ImportCentreViewModel : SectionViewModel
         }
         target.Add(new("Records with warnings", s.RowsWithWarnings.ToString()));
         target.Add(new("Date range", s.From is { } f && s.To is { } t ? $"{DutchFormat.Date(f)} to {DutchFormat.Date(t)}" : "-"));
-        if (currency is not null) target.Add(new("Currency (from account profile)", currency));
+        if (currency is not null) target.Add(new("Currency (from the account)", currency));
     }
 }
 

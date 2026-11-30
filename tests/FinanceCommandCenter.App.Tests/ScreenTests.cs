@@ -191,6 +191,61 @@ public class ScreenTests
     });
 
     [Fact]
+    public Task Accounts_can_be_added_and_imported_into_on_the_real_screens() => Ui.Run(async () =>
+    {
+        var vault = new DemoVault();
+        using var session = await vault.CreateAsync(Passphrase);
+        var import = new ImportCentreViewModel(isDemo: true, picker: null, session.History);
+        var shell = new ShellViewModel(session, () => { }, import);
+        var window = new Window { Content = new Views.ShellView { DataContext = shell }, Width = 1280, Height = 900 };
+        window.Show();
+        await import.LoadSampleCommand.ExecuteAsync("clean");
+        import.ApproveCommand.Execute(null);
+
+        var accounts = Assert.IsType<AccountOverviewViewModel>(shell.Sections.Single(s => s.Title == "Account Overview"));
+        shell.SelectedSection = accounts;
+        Pump();
+        Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Name == "BalanceText" && t.Text!.StartsWith("€ "));
+        Screenshot(window, "15-account-overview");
+
+        // Add an account by typing into the editor.
+        Find<Button>(window, "AddAccountButton").Command!.Execute(null);
+        Pump();
+        Assert.True(Find<Border>(window, "AccountEditor").IsEffectivelyVisible);
+        Find<TextBox>(window, "AccountNameInput").Focus();
+        window.KeyTextInput("Savings");
+        Find<TextBox>(window, "AccountGroupInput").Focus();
+        window.KeyTextInput("Family");
+        Find<ComboBox>(window, "AccountTypeCombo").SelectedIndex = 1; // Savings account
+        Pump();
+        Screenshot(window, "16-account-editor");
+        Find<Button>(window, "SaveAccountButton").Command!.Execute(null);
+        Pump();
+        Assert.Equal(2, accounts.Accounts.Count);
+        Assert.Equal(Core.Accounts.AccountType.Savings, session.History.ListAccounts().Single(a => a.Name == "Savings").Type);
+
+        // Choose the new account in the Import Centre and import its bank sheet.
+        shell.SelectedSection = import;
+        Pump();
+        var combo = Find<ComboBox>(window, "ImportAccountCombo");
+        combo.SelectedItem = import.Accounts.Single(a => a.Name == "Savings");
+        // Changing the account checks the open workbook again for that account; wait until that is done.
+        await WaitFor(() => !import.IsBusy);
+        Assert.Contains("bank sheet goes to: Savings", import.FileLine);
+        await import.LoadSampleCommand.ExecuteAsync("savings");
+        Assert.Equal("sample-savings.xlsx", import.Preview!.FileName);
+        Pump();
+        Screenshot(window, "17-import-into-savings");
+        import.ApproveCommand.Execute(null);
+
+        shell.SelectedSection = accounts;
+        Pump();
+        Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Name == "BalanceText" && t.Text == "€ 6.665,30");
+        Screenshot(window, "18-two-accounts");
+        window.Close();
+    });
+
+    [Fact]
     public Task Demo_mode_shows_the_made_up_data_banner() => Ui.Run(() =>
     {
         using var main = new MainViewModel(new DemoVault(), isDemo: true);

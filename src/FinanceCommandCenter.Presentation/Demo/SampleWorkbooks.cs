@@ -21,6 +21,8 @@ public static class SampleWorkbooks
             "sample-with-problems.xlsx", WithProblems),
         new("empty-costs", "Empty Costs sheet", "Bank rows only; the Costs sheet has just its headers (valid).",
             "sample-empty-costs.xlsx", EmptyCosts),
+        new("savings", "Savings account", "A second account: monthly deposits into a made-up savings account. Add a savings account in Account Overview, choose it above, then import this.",
+            "sample-savings.xlsx", Savings),
         new("needs-mapping", "Changed headers", "The Costs sheet has a renamed column, so the import must stop and ask.",
             "sample-changed-headers.xlsx", ChangedHeaders),
     ];
@@ -65,6 +67,21 @@ public static class SampleWorkbooks
     {
         using var wb = new XLWorkbook();
         WriteBank(wb.AddWorksheet("account overview"), BankHeaders, GenerateBankMoves().Take(12).ToList(), 980.40m);
+        WriteCosts(wb.AddWorksheet("costs"), CostsHeaders, []);
+        return Save(wb);
+    }
+
+    /// <summary>A bank sheet for a second (savings) account; the Costs sheet is empty.</summary>
+    public static byte[] Savings()
+    {
+        using var wb = new XLWorkbook();
+        var moves = new List<BankMove>();
+        for (var m = 1; m <= 11; m++)
+        {
+            moves.Add(new(new DateOnly(2026, m, 3), 0, 150.00m, "Monthly transfer to savings (sample)"));
+            if (m % 3 == 0) moves.Add(new(new DateOnly(2026, m, 28), 1, 0.85m * m, "Interest (sample)"));
+        }
+        WriteBank(wb.AddWorksheet("account overview"), BankHeaders, moves, 5000.00m);
         WriteCosts(wb.AddWorksheet("costs"), CostsHeaders, []);
         return Save(wb);
     }

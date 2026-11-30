@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:FinanceCommandCenter.Presentation.ViewModels"
              xmlns:demo="using:FinanceCommandCenter.Presentation.Demo"
+             xmlns:acc="using:FinanceCommandCenter.Core.Accounts"
              x:Class="FinanceCommandCenter.App.Views.ImportCentreView"
              x:DataType="vm:ImportCentreViewModel">
   <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled">
@@ -9,6 +10,18 @@
       <TextBlock Classes="heading" Text="{Binding Title}"/>
       <TextBlock Classes="secondary" Text="{Binding Intro}" MaxWidth="760" HorizontalAlignment="Left"/>
       <TextBlock x:Name="HistoryLine" Margin="0,8,0,0" FontWeight="SemiBold" Text="{Binding HistoryLine}" IsVisible="{Binding HasHistoryStore}"/>
+
+      <!-- Which account the bank sheet belongs to (accounts are managed in Account Overview) -->
+      <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,12,0,0">
+        <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="The bank sheet belongs to:"/>
+        <ComboBox x:Name="ImportAccountCombo" MinWidth="240" ItemsSource="{Binding Accounts}" SelectedItem="{Binding SelectedAccount}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="acc:AccountProfile">
+              <TextBlock Text="{Binding Name}"/>
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+      </StackPanel>
 
       <!-- Windows app: choose or drop a real workbook -->
       <Border x:Name="DropZone" IsVisible="{Binding CanUseRealFiles}" Margin="0,16,0,0" Padding="24"
