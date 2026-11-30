@@ -121,7 +121,7 @@
       <TextBlock Classes="section" Text="Transactions"/>
       <StackPanel Orientation="Horizontal" Spacing="12">
         <ComboBox x:Name="AccountFilter" MinWidth="220" ItemsSource="{Binding FilterOptions}" SelectedItem="{Binding SelectedFilter}"/>
-        <TextBox x:Name="BankSearch" Width="300" Watermark="Search description or amount" Text="{Binding SearchText}"/>
+        <TextBox x:Name="BankSearch" Width="300" PlaceholderText="Search description or amount" Text="{Binding SearchText}"/>
       </StackPanel>
       <TextBlock x:Name="CountLine" Margin="0,12,0,12" FontWeight="SemiBold" Text="{Binding CountLine}"/>
       <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">

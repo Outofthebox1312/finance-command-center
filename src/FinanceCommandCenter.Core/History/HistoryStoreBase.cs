@@ -1,5 +1,6 @@
 using System.Text.Json;
 using FinanceCommandCenter.Core.Accounts;
+using FinanceCommandCenter.Core.Costs;
 using FinanceCommandCenter.Core.Import;
 
 namespace FinanceCommandCenter.Core.History;
@@ -47,6 +48,18 @@ public abstract class HistoryStoreBase : IHistoryStore
     protected abstract int CountAccountRows(string key);
     /// <summary>Audit trail of edits made in the app (accounts, tags, splits…). JSON never leaves the encrypted file.</summary>
     protected abstract void LogEdit(string subject, long id, string action, string? beforeJson, string? afterJson, DateTimeOffset now);
+
+    protected abstract IReadOnlyList<(long CostId, string Tag)> ReadTags();
+    /// <summary>Does nothing if the purchase already has the tag (any capitals).</summary>
+    protected abstract void WriteTag(long costId, string tag, DateTimeOffset now);
+    protected abstract void DeleteTag(long costId, string tag);
+    protected abstract IReadOnlyList<(long CostId, CostSplit Part)> ReadSplits();
+    protected abstract void ReplaceSplits(long costId, IReadOnlyList<CostSplit> parts);
+    protected abstract IReadOnlyList<(string Category, string Categories2)> ReadCreatedCategories();
+    protected abstract void WriteCategory(string category, string categories2, DateTimeOffset now);
+    public abstract IReadOnlyList<MerchantRule> ListMerchantRules();
+    protected abstract long InsertMerchantRule(string pattern, string merchant, DateTimeOffset now);
+    protected abstract void DeleteMerchantRule(long id);
 
     public virtual HistoryCounts GetCounts()
     {
@@ -202,6 +215,134 @@ public abstract class HistoryStoreBase : IHistoryStore
             AddVersion(null, DatasetKind.Costs, costId, Serialize(existing), Serialize(updated), "Category corrected in the app", now);
             SetRevision(GetRevision() + 1);
         });
+
+    // ---- Costs management ----
+    public void SetCategoryOverrides(IReadOnlyCollection<long> costIds, string? category, string? categories2, DateTimeOffset now)
+    {
+        var reset = category is null && categories2 is null;
+        var (c, c2) = reset ? ("", "") : CostRules.CleanCategory(category, categories2);
+        InTransaction(() =>
+        {
+            var changed = false;
+            foreach (var id in costIds.Distinct())
+            {
+                var existing = FindCost(id) ?? throw new CostRuleException("A selected purchase no longer exists. Refresh and try again.");
+                // §G1: the correction only stores what differs from Excel; equal to Excel = no correction.
+                var updated = reset || (c == existing.Category && c2 == existing.Categories2)
+                    ? existing with { CategoryOverride = null, Categories2Override = null }
+                    : existing with { CategoryOverride = c, Categories2Override = c2 };
+                if (updated == existing) continue;
+                UpdateCost(updated);
+                AddVersion(null, DatasetKind.Costs, id, Serialize(existing), Serialize(updated),
+                    reset ? "Category reset to the Excel value" : "Category corrected in the app", now);
+                changed = true;
+            }
+            if (changed) SetRevision(GetRevision() + 1);
+        });
+    }
+
+    public IReadOnlyDictionary<long, IReadOnlyList<string>> LoadTags()
+    {
+        var active = LoadCosts().Select(r => r.Id).ToHashSet();
+        return ReadTags().Where(t => active.Contains(t.CostId)).GroupBy(t => t.CostId)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<string>)g.Select(t => t.Tag).OrderBy(t => t, StringComparer.OrdinalIgnoreCase).ToList());
+    }
+
+    public void AddTag(IReadOnlyCollection<long> costIds, string tag, DateTimeOffset now)
+    {
+        var clean = CostRules.CleanTag(tag);
+        InTransaction(() =>
+        {
+            // Reuse the spelling already in use ("food" becomes "Food" if that exists).
+            var spelling = ReadTags().Select(t => t.Tag).FirstOrDefault(t => string.Equals(t, clean, StringComparison.OrdinalIgnoreCase)) ?? clean;
+            foreach (var id in costIds.Distinct())
+            {
+                if (FindCost(id) is null) throw new CostRuleException("A selected purchase no longer exists. Refresh and try again.");
+                WriteTag(id, spelling, now);
+            }
+            LogEdit("tag", 0, $"added to {costIds.Count} purchase(s)", null, JsonSerializer.Serialize(new { tag = spelling, ids = costIds }, Json), now);
+        });
+    }
+
+    public void RemoveTag(IReadOnlyCollection<long> costIds, string tag, DateTimeOffset now)
+    {
+        var clean = CostRules.CleanTag(tag);
+        InTransaction(() =>
+        {
+            foreach (var id in costIds.Distinct()) DeleteTag(id, clean);
+            LogEdit("tag", 0, $"removed from {costIds.Count} purchase(s)", JsonSerializer.Serialize(new { tag = clean, ids = costIds }, Json), null, now);
+        });
+    }
+
+    public IReadOnlyDictionary<long, IReadOnlyList<CostSplit>> LoadSplits()
+    {
+        var active = LoadCosts().Select(r => r.Id).ToHashSet();
+        return ReadSplits().Where(s => active.Contains(s.CostId)).GroupBy(s => s.CostId)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<CostSplit>)g.Select(s => s.Part).OrderBy(p => p.PartNo).ToList());
+    }
+
+    public void SetSplit(long costId, IReadOnlyList<CostSplit> parts, DateTimeOffset now) => InTransaction(() =>
+    {
+        var cost = FindCost(costId) ?? throw new CostRuleException("This purchase no longer exists.");
+        var clean = CostRules.ValidateSplit(cost.Cost, cost.Currency, parts);
+        var before = ReadSplits().Where(s => s.CostId == costId).Select(s => s.Part).OrderBy(p => p.PartNo).ToList();
+        if (before.SequenceEqual(clean)) return;
+        ReplaceSplits(costId, clean);
+        LogEdit("split", costId, clean.Count == 0 ? "removed" : "saved",
+            before.Count == 0 ? null : JsonSerializer.Serialize(before, Json), clean.Count == 0 ? null : JsonSerializer.Serialize(clean, Json), now);
+    });
+
+    public IReadOnlyList<CategoryInfo> ListCategories()
+    {
+        var splits = LoadSplits();
+        var used = new Dictionary<(string, string), int>();
+        foreach (var r in LoadCosts())
+        {
+            if (splits.TryGetValue(r.Id, out var parts))
+                foreach (var key in parts.Select(p => (p.Category, p.Categories2)).Distinct()) used[key] = used.GetValueOrDefault(key) + 1;
+            else
+                used[(r.EffectiveCategory, r.EffectiveCategories2)] = used.GetValueOrDefault((r.EffectiveCategory, r.EffectiveCategories2)) + 1;
+        }
+        var created = ReadCreatedCategories().ToHashSet();
+        return used.Keys.Union(created)
+            .Select(k => new CategoryInfo(k.Item1, k.Item2, used.GetValueOrDefault(k), created.Contains(k)))
+            .OrderBy(c => c.Category, StringComparer.OrdinalIgnoreCase).ThenBy(c => c.Categories2, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    public void CreateCategory(string category, string categories2, DateTimeOffset now)
+    {
+        var (c, c2) = CostRules.CleanCategory(category, categories2);
+        InTransaction(() =>
+        {
+            if (ListCategories().Any(x => string.Equals(x.Category, c, StringComparison.OrdinalIgnoreCase) &&
+                                          string.Equals(x.Categories2, c2, StringComparison.OrdinalIgnoreCase)))
+                throw new CostRuleException(c2.Length == 0 ? $"The category '{c}' already exists." : $"The category '{c} / {c2}' already exists.");
+            WriteCategory(c, c2, now);
+            LogEdit("category", 0, "created", null, JsonSerializer.Serialize(new { category = c, categories2 = c2 }, Json), now);
+        });
+    }
+
+    public MerchantRule AddMerchantRule(string pattern, string merchant, DateTimeOffset now)
+    {
+        var (p, m) = CostRules.CleanMerchantRule(pattern, merchant);
+        MerchantRule? result = null;
+        InTransaction(() =>
+        {
+            if (ListMerchantRules().Any(r => string.Equals(r.Pattern, p, StringComparison.OrdinalIgnoreCase)))
+                throw new CostRuleException($"There is already a rule for '{p}'.");
+            result = new MerchantRule(InsertMerchantRule(p, m, now), p, m);
+            LogEdit("merchant rule", result.Id, "added", null, JsonSerializer.Serialize(result, Json), now);
+        });
+        return result!;
+    }
+
+    public void RemoveMerchantRule(long id, DateTimeOffset now) => InTransaction(() =>
+    {
+        var rule = ListMerchantRules().FirstOrDefault(r => r.Id == id) ?? throw new CostRuleException("That rule no longer exists.");
+        DeleteMerchantRule(id);
+        LogEdit("merchant rule", id, "removed", JsonSerializer.Serialize(rule, Json), null, now);
+    });
 
     // ---- Account profiles ----
     public AccountProfile AddAccount(AccountProfileInput input, DateTimeOffset now)

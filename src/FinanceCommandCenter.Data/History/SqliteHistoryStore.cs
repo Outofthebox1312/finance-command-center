@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using FinanceCommandCenter.Core.Accounts;
+using FinanceCommandCenter.Core.Costs;
 using FinanceCommandCenter.Core.History;
 using FinanceCommandCenter.Core.Import;
 using Microsoft.Data.Sqlite;
@@ -155,6 +156,43 @@ public sealed class SqliteHistoryStore(Func<SqliteConnection> connection) : Hist
     protected override void LogEdit(string subject, long id, string action, string? beforeJson, string? afterJson, DateTimeOffset now) => Exec(
         "INSERT INTO edit_log(subject, record_id, action, before_json, after_json, changed_utc) VALUES ($s, $r, $a, $b, $af, $t);",
         ("$s", subject), ("$r", id), ("$a", action), ("$b", beforeJson), ("$af", afterJson), ("$t", Utc(now)));
+
+    // ---- Costs management ----
+    protected override IReadOnlyList<(long CostId, string Tag)> ReadTags() =>
+        Query("SELECT cost_id, tag FROM cost_tags ORDER BY created_utc, rowid;", r => (r.GetInt64(0), r.GetString(1)));
+
+    protected override void WriteTag(long costId, string tag, DateTimeOffset now) => Exec(
+        "INSERT INTO cost_tags(cost_id, tag, created_utc) VALUES ($c, $t, $u) ON CONFLICT(cost_id, tag) DO NOTHING;",
+        ("$c", costId), ("$t", tag), ("$u", Utc(now)));
+
+    protected override void DeleteTag(long costId, string tag) =>
+        Exec("DELETE FROM cost_tags WHERE cost_id = $c AND tag = $t;", ("$c", costId), ("$t", tag)); // column is COLLATE NOCASE
+
+    protected override IReadOnlyList<(long CostId, CostSplit Part)> ReadSplits() => Query(
+        "SELECT cost_id, part_no, amount, category, categories2, note FROM cost_splits ORDER BY cost_id, part_no;",
+        r => (r.GetInt64(0), new CostSplit(r.GetInt32(1), D(r.GetString(2)), r.GetString(3), r.GetString(4), r.GetString(5))));
+
+    protected override void ReplaceSplits(long costId, IReadOnlyList<CostSplit> parts)
+    {
+        Exec("DELETE FROM cost_splits WHERE cost_id = $c;", ("$c", costId));
+        foreach (var p in parts)
+            Exec("INSERT INTO cost_splits(cost_id, part_no, amount, category, categories2, note) VALUES ($c, $n, $a, $c1, $c2, $no);",
+                ("$c", costId), ("$n", p.PartNo), ("$a", D(p.Amount)), ("$c1", p.Category), ("$c2", p.Categories2), ("$no", p.Note));
+    }
+
+    protected override IReadOnlyList<(string Category, string Categories2)> ReadCreatedCategories() =>
+        Query("SELECT category, categories2 FROM categories;", r => (r.GetString(0), r.GetString(1)));
+
+    protected override void WriteCategory(string category, string categories2, DateTimeOffset now) => Exec(
+        "INSERT INTO categories(category, categories2, created_utc) VALUES ($c, $c2, $u);", ("$c", category), ("$c2", categories2), ("$u", Utc(now)));
+
+    public override IReadOnlyList<MerchantRule> ListMerchantRules() =>
+        Query("SELECT id, pattern, merchant FROM merchant_rules ORDER BY merchant, pattern;", r => new MerchantRule(r.GetInt64(0), r.GetString(1), r.GetString(2)));
+
+    protected override long InsertMerchantRule(string pattern, string merchant, DateTimeOffset now) => InsertReturningId(
+        "INSERT INTO merchant_rules(pattern, merchant, created_utc) VALUES ($p, $m, $u)", ("$p", pattern), ("$m", merchant), ("$u", Utc(now)));
+
+    protected override void DeleteMerchantRule(long id) => Exec("DELETE FROM merchant_rules WHERE id = $id;", ("$id", id));
 
     // ---- writes ----
     protected override long InsertBatch(ImportBatchInfo b) => InsertReturningId(

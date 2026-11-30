@@ -144,6 +144,11 @@ public static partial class AmountParser
         }
     }
 
+    /// <summary>An amount typed in the app (same unambiguous rules as text cells, FORMULAS.md §A3).</summary>
+    public static Parsed<decimal> ParseTyped(string? text, string label) =>
+        string.IsNullOrWhiteSpace(text) ? Parsed<decimal>.Fail($"{label} is empty.")
+            : FromText(text, label) is { Ok: true } p ? Parsed<decimal>.Success(p.Value) : FromText(text, label);
+
     [GeneratedRegex(@"^[+-]?\d{1,3}[.,]\d{3}$")] private static partial Regex AmbiguousThousands();
 
     private static Parsed<decimal> FromText(string text, string columnHeader)

@@ -1,4 +1,5 @@
 using FinanceCommandCenter.Core.Accounts;
+using FinanceCommandCenter.Core.Costs;
 using FinanceCommandCenter.Core.History;
 using FinanceCommandCenter.Core.Import;
 
@@ -19,13 +20,18 @@ public sealed class InMemoryHistoryStore : HistoryStoreBase
         Dictionary<(DatasetKind, string), string> Aliases,
         Dictionary<DatasetKind, RememberedFormat> Formats,
         List<AccountProfile> Accounts,
+        List<(long CostId, string Tag)> Tags,
+        List<(long CostId, CostSplit Part)> Splits,
+        List<(string, string)> Categories,
+        List<MerchantRule> Merchants,
         long Revision,
         long NextId)
     {
-        public State Copy() => new([.. Bank], [.. Costs], [.. Batches], [.. Versions], new(Aliases), new(Formats), [.. Accounts], Revision, NextId);
+        public State Copy() => new([.. Bank], [.. Costs], [.. Batches], [.. Versions], new(Aliases), new(Formats), [.. Accounts],
+            [.. Tags], [.. Splits], [.. Categories], [.. Merchants], Revision, NextId);
     }
 
-    private State _s = new([], [], [], [], [], [], [AccountRules.DefaultProfile(1)], 0, 2);
+    private State _s = new([], [], [], [], [], [], [AccountRules.DefaultProfile(1)], [], [], [], [], 0, 2);
     private bool _inTx;
 
     protected override void InTransaction(Action work)
@@ -126,6 +132,38 @@ public sealed class InMemoryHistoryStore : HistoryStoreBase
     protected override void DeleteAccount(long id) => _s.Accounts.RemoveAll(a => a.Id == id);
     protected override int CountAccountRows(string key) => _s.Bank.Count(x => x.Active && x.Row.AccountProfile == key);
     protected override void LogEdit(string subject, long id, string action, string? beforeJson, string? afterJson, DateTimeOffset now) { }
+
+    protected override IReadOnlyList<(long CostId, string Tag)> ReadTags() => [.. _s.Tags];
+
+    protected override void WriteTag(long costId, string tag, DateTimeOffset now)
+    {
+        if (!_s.Tags.Any(t => t.CostId == costId && string.Equals(t.Tag, tag, StringComparison.OrdinalIgnoreCase))) _s.Tags.Add((costId, tag));
+    }
+
+    protected override void DeleteTag(long costId, string tag) =>
+        _s.Tags.RemoveAll(t => t.CostId == costId && string.Equals(t.Tag, tag, StringComparison.OrdinalIgnoreCase));
+
+    protected override IReadOnlyList<(long CostId, CostSplit Part)> ReadSplits() => [.. _s.Splits];
+
+    protected override void ReplaceSplits(long costId, IReadOnlyList<CostSplit> parts)
+    {
+        _s.Splits.RemoveAll(x => x.CostId == costId);
+        _s.Splits.AddRange(parts.Select(p => (costId, p)));
+    }
+
+    protected override IReadOnlyList<(string Category, string Categories2)> ReadCreatedCategories() => [.. _s.Categories];
+    protected override void WriteCategory(string category, string categories2, DateTimeOffset now) => _s.Categories.Add((category, categories2));
+    public override IReadOnlyList<MerchantRule> ListMerchantRules() =>
+        _s.Merchants.OrderBy(m => m.Merchant, StringComparer.Ordinal).ThenBy(m => m.Pattern, StringComparer.Ordinal).ToList();
+
+    protected override long InsertMerchantRule(string pattern, string merchant, DateTimeOffset now)
+    {
+        var id = NextId();
+        _s.Merchants.Add(new MerchantRule(id, pattern, merchant));
+        return id;
+    }
+
+    protected override void DeleteMerchantRule(long id) => _s.Merchants.RemoveAll(m => m.Id == id);
 
     protected override void SaveFormat(RememberedFormat format, DateTimeOffset now) => _s.Formats[format.Kind] = format;
     public override RememberedFormat? GetRememberedFormat(DatasetKind kind) => _s.Formats.GetValueOrDefault(kind);

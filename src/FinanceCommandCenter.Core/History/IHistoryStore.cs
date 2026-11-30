@@ -1,4 +1,5 @@
 using FinanceCommandCenter.Core.Accounts;
+using FinanceCommandCenter.Core.Costs;
 using FinanceCommandCenter.Core.Import;
 
 namespace FinanceCommandCenter.Core.History;
@@ -51,6 +52,32 @@ public interface IHistoryStore
     void SetDefaultAccount(long id, DateTimeOffset now);
     /// <summary>Only an account without transactions that is not the default can be removed.</summary>
     void RemoveAccount(long id, DateTimeOffset now);
+
+    // ---- Costs management (Phase 4, SPEC §9). Rule violations throw CostRuleException. ----
+    /// <summary>
+    /// Sets the app's category for several purchases in one transaction (bulk edit). A value equal to the
+    /// Excel value clears the correction; <c>null, null</c> resets to the Excel values.
+    /// </summary>
+    void SetCategoryOverrides(IReadOnlyCollection<long> costIds, string? category, string? categories2, DateTimeOffset now);
+
+    /// <summary>Tags per active purchase id.</summary>
+    IReadOnlyDictionary<long, IReadOnlyList<string>> LoadTags();
+    /// <summary>Adds a tag to every purchase (ignoring capitals; an existing spelling of the tag is reused).</summary>
+    void AddTag(IReadOnlyCollection<long> costIds, string tag, DateTimeOffset now);
+    void RemoveTag(IReadOnlyCollection<long> costIds, string tag, DateTimeOffset now);
+
+    /// <summary>Split parts per active purchase id.</summary>
+    IReadOnlyDictionary<long, IReadOnlyList<CostSplit>> LoadSplits();
+    /// <summary>Replaces the split of a purchase; an empty list removes it. Parts must add up exactly (FORMULAS.md §G2).</summary>
+    void SetSplit(long costId, IReadOnlyList<CostSplit> parts, DateTimeOffset now);
+
+    /// <summary>Categories used by purchases (Excel or corrected, including split parts) plus those created in the app.</summary>
+    IReadOnlyList<CategoryInfo> ListCategories();
+    void CreateCategory(string category, string categories2, DateTimeOffset now);
+
+    IReadOnlyList<MerchantRule> ListMerchantRules();
+    MerchantRule AddMerchantRule(string pattern, string merchant, DateTimeOffset now);
+    void RemoveMerchantRule(long id, DateTimeOffset now);
 }
 
 /// <summary>The history changed between making the plan and approving it. Analyse the workbook again.</summary>
