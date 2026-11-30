@@ -13,7 +13,7 @@ All notable changes. Newest first. Each session should read the top entry to pic
 - Tests: 158 pass in the cloud (contract tests run against both the encrypted store and the demo store; atomic failure; no readable text in the database file; screen tests of review, approve and rollback).
 
 ### Next (start of the next session)
-- Check the Windows CI run for this branch, collect the user's demo feedback, then **Phase 4**: account profiles (name, currency), Costs management (category corrections using the stored overrides, tags, splits, bulk edit).
+- Phase 3 confirmed by the user (D52). Start **Phase 4**: account profiles (name, currency), Costs management (category corrections using the stored overrides, tags, splits, bulk edit).
 
 ## [0.3.0] Phase 2: Excel recognition and import engine, 2026-11-30
 ### Added
