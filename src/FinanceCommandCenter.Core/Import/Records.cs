@@ -44,8 +44,13 @@ public sealed record CostRecord(
     public bool IsRefund => Cost < 0;
 }
 
-/// <summary>The local account settings for the bank sheet, which has no Account or Currency column (D4).</summary>
-public sealed record BankProfile(string AccountName, string Currency)
+/// <summary>
+/// The local account settings for the bank sheet, which has no Account or Currency column (D4).
+/// <see cref="AccountName"/> is the account key stored with every bank row; <see cref="Label"/> is what the user sees.
+/// </summary>
+public sealed record BankProfile(string AccountName, string Currency, string? DisplayName = null)
 {
+    public string Label => DisplayName ?? AccountName;
+
     public static BankProfile Default { get; } = new("Main account", "EUR");
 }

@@ -98,18 +98,84 @@ internal static class SchemaMigrations
 
             INSERT INTO app_meta(key, value) VALUES ('history_revision', '0');
             """),
+        // Phase 4: account profiles and Costs management. Existing bank rows keep their account key
+        // ("Main account", D44), which becomes the default account.
+        (3, """
+            CREATE TABLE account_profiles (
+                id            INTEGER PRIMARY KEY AUTOINCREMENT,
+                profile_key   TEXT NOT NULL UNIQUE,
+                name          TEXT NOT NULL,
+                currency      TEXT NOT NULL,
+                account_type  TEXT NOT NULL,
+                account_group TEXT NOT NULL,
+                is_default    INTEGER NOT NULL CHECK (is_default IN (0, 1)),
+                created_utc   TEXT NOT NULL
+            ) STRICT;
+            INSERT INTO account_profiles(profile_key, name, currency, account_type, account_group, is_default, created_utc)
+                VALUES ('Main account', 'Main account', 'EUR', 'Current', '', 1, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+            -- Any other account key already in the history gets its own profile.
+            INSERT INTO account_profiles(profile_key, name, currency, account_type, account_group, is_default, created_utc)
+                SELECT account_profile, account_profile, MIN(currency), 'Current', '', 0, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+                FROM bank_transactions WHERE account_profile <> 'Main account' GROUP BY account_profile;
+
+            -- Categories created in the app (categories in use also come from the imported rows).
+            CREATE TABLE categories (
+                id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                category    TEXT NOT NULL,
+                categories2 TEXT NOT NULL,
+                created_utc TEXT NOT NULL,
+                UNIQUE (category, categories2)
+            ) STRICT;
+
+            CREATE TABLE cost_tags (
+                cost_id     INTEGER NOT NULL REFERENCES cost_records(id),
+                tag         TEXT NOT NULL COLLATE NOCASE,
+                created_utc TEXT NOT NULL,
+                PRIMARY KEY (cost_id, tag)
+            ) STRICT;
+
+            -- A split divides one purchase into parts; the parts always add up exactly to its Cost.
+            CREATE TABLE cost_splits (
+                cost_id     INTEGER NOT NULL REFERENCES cost_records(id),
+                part_no     INTEGER NOT NULL,
+                amount      TEXT NOT NULL,
+                category    TEXT NOT NULL,
+                categories2 TEXT NOT NULL,
+                note        TEXT NOT NULL,
+                PRIMARY KEY (cost_id, part_no)
+            ) STRICT;
+
+            -- Merchant normalisation: a description containing the pattern belongs to the merchant.
+            CREATE TABLE merchant_rules (
+                id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                pattern     TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                merchant    TEXT NOT NULL,
+                created_utc TEXT NOT NULL
+            ) STRICT;
+
+            -- Audit trail of edits made in the app.
+            CREATE TABLE edit_log (
+                id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                subject     TEXT NOT NULL,
+                record_id   INTEGER NOT NULL,
+                action      TEXT NOT NULL,
+                before_json TEXT,
+                after_json  TEXT,
+                changed_utc TEXT NOT NULL
+            ) STRICT;
+            """),
     ];
 
     public static int LatestVersion => Steps[^1].Version;
 
-    public static void Apply(SqliteConnection connection, DateTimeOffset now)
+    public static void Apply(SqliteConnection connection, DateTimeOffset now, int? upTo = null)
     {
         var current = GetUserVersion(connection);
         if (current > LatestVersion)
             throw new InvalidOperationException(
                 $"This database was created by a newer version of the app (schema {current}). Please update the app.");
 
-        foreach (var (version, sql) in Steps.Where(s => s.Version > current))
+        foreach (var (version, sql) in Steps.Where(s => s.Version > current && s.Version <= (upTo ?? LatestVersion)))
         {
             using var tx = connection.BeginTransaction();
             Execute(connection, tx, sql);

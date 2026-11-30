@@ -1,4 +1,5 @@
 using System.Text.Json;
+using FinanceCommandCenter.Core.Accounts;
 using FinanceCommandCenter.Core.Import;
 
 namespace FinanceCommandCenter.Core.History;
@@ -37,6 +38,15 @@ public abstract class HistoryStoreBase : IHistoryStore
     public abstract RememberedFormat? GetRememberedFormat(DatasetKind kind);
     public abstract IReadOnlyDictionary<string, string> GetHeaderAliases(DatasetKind kind);
     protected abstract void WriteHeaderAlias(DatasetKind kind, string normalizedHeader, string columnKey, DateTimeOffset now);
+
+    public abstract IReadOnlyList<AccountProfile> ListAccounts();
+    protected abstract long InsertAccount(AccountProfile account, DateTimeOffset now);
+    protected abstract void WriteAccount(AccountProfile account);
+    protected abstract void DeleteAccount(long id);
+    /// <summary>Active bank rows stored under this account key.</summary>
+    protected abstract int CountAccountRows(string key);
+    /// <summary>Audit trail of edits made in the app (accounts, tags, splits…). JSON never leaves the encrypted file.</summary>
+    protected abstract void LogEdit(string subject, long id, string action, string? beforeJson, string? afterJson, DateTimeOffset now);
 
     public virtual HistoryCounts GetCounts()
     {
@@ -192,6 +202,67 @@ public abstract class HistoryStoreBase : IHistoryStore
             AddVersion(null, DatasetKind.Costs, costId, Serialize(existing), Serialize(updated), "Category corrected in the app", now);
             SetRevision(GetRevision() + 1);
         });
+
+    // ---- Account profiles ----
+    public AccountProfile AddAccount(AccountProfileInput input, DateTimeOffset now)
+    {
+        AccountProfile? result = null;
+        InTransaction(() =>
+        {
+            var clean = AccountRules.Validate(input, ListAccounts());
+            var account = new AccountProfile(0, "acct-" + Guid.NewGuid().ToString("N")[..16], clean.Name, clean.Currency, clean.Type, clean.Group, false);
+            result = account with { Id = InsertAccount(account, now) };
+            LogEdit("account", result.Id, "added", null, JsonSerializer.Serialize(result, Json), now);
+            SetRevision(GetRevision() + 1);
+        });
+        return result!;
+    }
+
+    public AccountProfile UpdateAccount(long id, AccountProfileInput input, DateTimeOffset now)
+    {
+        AccountProfile? result = null;
+        InTransaction(() =>
+        {
+            var all = ListAccounts();
+            var existing = all.FirstOrDefault(a => a.Id == id) ?? throw new AccountRuleException("That account no longer exists.");
+            var clean = AccountRules.Validate(input, all.Where(a => a.Id != id));
+            if (clean.Currency != existing.Currency && CountAccountRows(existing.Key) > 0)
+                throw new AccountRuleException(
+                    $"The currency of '{existing.Name}' cannot be changed because it already has transactions in {existing.Currency}. " +
+                    "Changing it would re-label those amounts. Create a separate account for the other currency instead.");
+            result = existing with { Name = clean.Name, Currency = clean.Currency, Type = clean.Type, Group = clean.Group };
+            if (result == existing) return;
+            WriteAccount(result);
+            LogEdit("account", id, "edited", JsonSerializer.Serialize(existing, Json), JsonSerializer.Serialize(result, Json), now);
+            SetRevision(GetRevision() + 1);
+        });
+        return result!;
+    }
+
+    public void SetDefaultAccount(long id, DateTimeOffset now) => InTransaction(() =>
+    {
+        var all = ListAccounts();
+        var target = all.FirstOrDefault(a => a.Id == id) ?? throw new AccountRuleException("That account no longer exists.");
+        if (target.IsDefault) return;
+        foreach (var a in all.Where(a => a.IsDefault)) WriteAccount(a with { IsDefault = false });
+        WriteAccount(target with { IsDefault = true });
+        LogEdit("account", id, "made default", null, null, now);
+        SetRevision(GetRevision() + 1);
+    });
+
+    public void RemoveAccount(long id, DateTimeOffset now) => InTransaction(() =>
+    {
+        var target = ListAccounts().FirstOrDefault(a => a.Id == id) ?? throw new AccountRuleException("That account no longer exists.");
+        if (target.IsDefault) throw new AccountRuleException("The default account cannot be removed. Make another account the default first.");
+        var rows = CountAccountRows(target.Key);
+        if (rows > 0) throw new AccountRuleException($"'{target.Name}' has {rows} transaction(s) and cannot be removed. Your history is never deleted.");
+        DeleteAccount(id);
+        LogEdit("account", id, "removed", JsonSerializer.Serialize(target, Json), null, now);
+        SetRevision(GetRevision() + 1);
+    });
+
+    protected static IReadOnlyList<AccountProfile> SortAccounts(IEnumerable<AccountProfile> accounts) =>
+        accounts.OrderByDescending(a => a.IsDefault).ThenBy(a => a.Name, StringComparer.OrdinalIgnoreCase).ToList();
 
     private static StoredCostRow DropOverrideIfSame(StoredCostRow r) =>
         r.EffectiveCategory == r.Category && r.EffectiveCategories2 == r.Categories2

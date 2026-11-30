@@ -62,7 +62,7 @@ public sealed class DemoVault(TimeProvider? time = null) : IVault
                 "Browser memory (demo; nothing is saved)",
                 "None in the demo: the installed app uses ChaCha20-Poly1305",
                 "Not used in the demo",
-                2,
+                3,
                 createdUtc,
                 "Demo only: the installed app uses Argon2id + AES-256-GCM");
         }

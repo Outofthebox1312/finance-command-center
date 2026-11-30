@@ -9,6 +9,9 @@
     <PackageReference Include="NSec.Cryptography" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="FinanceCommandCenter.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\FinanceCommandCenter.Core\FinanceCommandCenter.Core.csproj" />
   </ItemGroup>
 </Project>

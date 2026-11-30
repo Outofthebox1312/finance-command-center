@@ -1,3 +1,4 @@
+using FinanceCommandCenter.Core.Accounts;
 using FinanceCommandCenter.Core.Import;
 
 namespace FinanceCommandCenter.Core.History;
@@ -39,6 +40,17 @@ public interface IHistoryStore
 
     /// <summary>A manual category correction made in the app (kept apart from the imported value, D10).</summary>
     void SetCategoryOverride(long costId, string? category, string? categories2, DateTimeOffset now);
+
+    // ---- Account profiles (Phase 4, SPEC §15). Rule violations throw AccountRuleException. ----
+    /// <summary>All accounts, default first, then by name. There is always at least one (the default).</summary>
+    IReadOnlyList<AccountProfile> ListAccounts();
+    AccountProfile AddAccount(AccountProfileInput input, DateTimeOffset now);
+    /// <summary>The currency can only change while the account has no transactions.</summary>
+    AccountProfile UpdateAccount(long id, AccountProfileInput input, DateTimeOffset now);
+    /// <summary>The default account is pre-selected for new imports.</summary>
+    void SetDefaultAccount(long id, DateTimeOffset now);
+    /// <summary>Only an account without transactions that is not the default can be removed.</summary>
+    void RemoveAccount(long id, DateTimeOffset now);
 }
 
 /// <summary>The history changed between making the plan and approving it. Analyse the workbook again.</summary>

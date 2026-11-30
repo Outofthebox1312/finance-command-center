@@ -84,7 +84,7 @@ public class EncryptedDatabaseTests
         Assert.StartsWith("SQLite3 Multiple Ciphers", EncryptedDatabase.GetEncryptionLibraryVersion(conn));
         using var cmd = conn.CreateCommand();
         cmd.CommandText = "PRAGMA user_version;";
-        Assert.Equal(2L, cmd.ExecuteScalar());
+        Assert.Equal(3L, cmd.ExecuteScalar());
         cmd.CommandText = "PRAGMA cipher;";
         Assert.Equal("chacha20", cmd.ExecuteScalar());
     }

@@ -16,7 +16,11 @@ public static class EncryptedDatabase
     /// Opens (or creates) the database with a raw 256-bit key, verifies the key, and applies schema migrations.
     /// Throws <see cref="WrongDatabaseKeyException"/> if the key does not match the file.
     /// </summary>
-    public static SqliteConnection Open(string path, ReadOnlySpan<byte> key, bool createIfMissing, DateTimeOffset now)
+    public static SqliteConnection Open(string path, ReadOnlySpan<byte> key, bool createIfMissing, DateTimeOffset now) =>
+        Open(path, key, createIfMissing, now, migrateUpTo: null);
+
+    /// <summary>Tests only: stop migrating at an older schema version, to test upgrades of existing databases.</summary>
+    internal static SqliteConnection Open(string path, ReadOnlySpan<byte> key, bool createIfMissing, DateTimeOffset now, int? migrateUpTo)
     {
         if (key.Length != 32) throw new ArgumentException("The database key must be 256 bits.", nameof(key));
         if (!createIfMissing && !File.Exists(path)) throw new FileNotFoundException("Database file not found.", path);
@@ -51,7 +55,7 @@ public static class EncryptedDatabase
             Pragma(connection, "PRAGMA foreign_keys = ON;");
             Pragma(connection, "PRAGMA secure_delete = ON;");
             Pragma(connection, "PRAGMA temp_store = MEMORY;"); // never spill temporary data to unencrypted temp files
-            SchemaMigrations.Apply(connection, now);
+            SchemaMigrations.Apply(connection, now, migrateUpTo);
             return connection;
         }
         catch

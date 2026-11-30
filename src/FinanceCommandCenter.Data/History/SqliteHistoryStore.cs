@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using FinanceCommandCenter.Core.Accounts;
 using FinanceCommandCenter.Core.History;
 using FinanceCommandCenter.Core.Import;
 using Microsoft.Data.Sqlite;
@@ -128,6 +129,32 @@ public sealed class SqliteHistoryStore(Func<SqliteConnection> connection) : Hist
         "SELECT dataset, record_id, before_json, after_json FROM record_versions WHERE batch_id = $b ORDER BY id;",
         r => (r.GetString(0) == "bank" ? DatasetKind.Bank : DatasetKind.Costs, r.GetInt64(1), r.GetString(2), r.GetString(3)),
         ("$b", batchId));
+
+    // ---- accounts ----
+    public override IReadOnlyList<AccountProfile> ListAccounts() => SortAccounts(Query(
+        "SELECT id, profile_key, name, currency, account_type, account_group, is_default FROM account_profiles;",
+        r => new AccountProfile(r.GetInt64(0), r.GetString(1), r.GetString(2), r.GetString(3),
+            Enum.TryParse<AccountType>(r.GetString(4), out var t) ? t : AccountType.Other, r.GetString(5), r.GetInt64(6) == 1)));
+
+    protected override long InsertAccount(AccountProfile a, DateTimeOffset now) => InsertReturningId(
+        "INSERT INTO account_profiles(profile_key, name, currency, account_type, account_group, is_default, created_utc) VALUES ($k, $n, $c, $t, $g, $d, $u)",
+        ("$k", a.Key), ("$n", a.Name), ("$c", a.Currency), ("$t", a.Type.ToString()), ("$g", a.Group), ("$d", a.IsDefault ? 1 : 0), ("$u", Utc(now)));
+
+    protected override void WriteAccount(AccountProfile a)
+    {
+        var n = Exec("UPDATE account_profiles SET name = $n, currency = $c, account_type = $t, account_group = $g, is_default = $d WHERE id = $id;",
+            ("$n", a.Name), ("$c", a.Currency), ("$t", a.Type.ToString()), ("$g", a.Group), ("$d", a.IsDefault ? 1 : 0), ("$id", a.Id));
+        if (n != 1) throw new InvalidOperationException("Account not found.");
+    }
+
+    protected override void DeleteAccount(long id) => Exec("DELETE FROM account_profiles WHERE id = $id;", ("$id", id));
+
+    protected override int CountAccountRows(string key) => Query(
+        "SELECT COUNT(*) FROM bank_transactions WHERE account_profile = $k AND status = 'active';", r => r.GetInt32(0), ("$k", key)).Single();
+
+    protected override void LogEdit(string subject, long id, string action, string? beforeJson, string? afterJson, DateTimeOffset now) => Exec(
+        "INSERT INTO edit_log(subject, record_id, action, before_json, after_json, changed_utc) VALUES ($s, $r, $a, $b, $af, $t);",
+        ("$s", subject), ("$r", id), ("$a", action), ("$b", beforeJson), ("$af", afterJson), ("$t", Utc(now)));
 
     // ---- writes ----
     protected override long InsertBatch(ImportBatchInfo b) => InsertReturningId(

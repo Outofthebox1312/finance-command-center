@@ -1,3 +1,4 @@
+using FinanceCommandCenter.Core.Accounts;
 using FinanceCommandCenter.Core.History;
 using FinanceCommandCenter.Core.Import;
 
@@ -17,13 +18,14 @@ public sealed class InMemoryHistoryStore : HistoryStoreBase
         List<(long? Batch, DatasetKind Kind, long Id, string Before, string After)> Versions,
         Dictionary<(DatasetKind, string), string> Aliases,
         Dictionary<DatasetKind, RememberedFormat> Formats,
+        List<AccountProfile> Accounts,
         long Revision,
         long NextId)
     {
-        public State Copy() => new([.. Bank], [.. Costs], [.. Batches], [.. Versions], new(Aliases), new(Formats), Revision, NextId);
+        public State Copy() => new([.. Bank], [.. Costs], [.. Batches], [.. Versions], new(Aliases), new(Formats), [.. Accounts], Revision, NextId);
     }
 
-    private State _s = new([], [], [], [], [], [], 0, 1);
+    private State _s = new([], [], [], [], [], [], [AccountRules.DefaultProfile(1)], 0, 2);
     private bool _inTx;
 
     protected override void InTransaction(Action work)
@@ -104,6 +106,26 @@ public sealed class InMemoryHistoryStore : HistoryStoreBase
             if (_s.Costs[i].Active && _s.Costs[i].Row.BatchId == batchId) { _s.Costs[i] = (_s.Costs[i].Row, false); n++; }
         return n;
     }
+
+    public override IReadOnlyList<AccountProfile> ListAccounts() => SortAccounts(_s.Accounts);
+
+    protected override long InsertAccount(AccountProfile account, DateTimeOffset now)
+    {
+        var id = NextId();
+        _s.Accounts.Add(account with { Id = id });
+        return id;
+    }
+
+    protected override void WriteAccount(AccountProfile account)
+    {
+        var i = _s.Accounts.FindIndex(a => a.Id == account.Id);
+        if (i < 0) throw new InvalidOperationException("Account not found.");
+        _s.Accounts[i] = account;
+    }
+
+    protected override void DeleteAccount(long id) => _s.Accounts.RemoveAll(a => a.Id == id);
+    protected override int CountAccountRows(string key) => _s.Bank.Count(x => x.Active && x.Row.AccountProfile == key);
+    protected override void LogEdit(string subject, long id, string action, string? beforeJson, string? afterJson, DateTimeOffset now) { }
 
     protected override void SaveFormat(RememberedFormat format, DateTimeOffset now) => _s.Formats[format.Kind] = format;
     public override RememberedFormat? GetRememberedFormat(DatasetKind kind) => _s.Formats.GetValueOrDefault(kind);

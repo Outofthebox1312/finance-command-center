@@ -16,8 +16,9 @@ internal static class HistoryWorkbooks
     public sealed record C(string Date, string Description, decimal Cost, string Category = "Groceries", string Categories2 = "Supermarket",
         string Name1 = "Alex", string Name2 = "", string Currency = "EUR");
 
-    public static ImportPreview Preview(IEnumerable<B> bank, IEnumerable<C> costs, bool bankDescription = true, string file = "month.xlsx") =>
-        WorkbookFactory.Analyze(Build(bank, costs, bankDescription), file);
+    public static ImportPreview Preview(IEnumerable<B> bank, IEnumerable<C> costs, bool bankDescription = true, string file = "month.xlsx",
+        BankProfile? profile = null) =>
+        ImportAnalyzer.Analyze(Build(bank, costs, bankDescription), file, profile ?? BankProfile.Default, WorkbookFactory.Now);
 
     public static byte[] Build(IEnumerable<B> bank, IEnumerable<C> costs, bool bankDescription = true, string costsCategories2Header = "Categories 2") =>
         WorkbookFactory.Build(wb =>
