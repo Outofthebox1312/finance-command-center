@@ -5,7 +5,7 @@ Phases follow SPEC §24. Status reflects tested work only.
 | Phase | Content | Status |
 |---|---|---|
 | 0 | Workbook inspection, research, architecture, security decisions | Done (DECISIONS D1–D23) |
-| 1 | Desktop project, authentication, encrypted database, navigation | **Done in the cloud tests; Windows CI verification pending** (see CHANGELOG) |
+| 1 | Desktop project, authentication, encrypted database, navigation | **Done**: 45 Linux tests + 47 on Windows CI pass; installer built (see CHANGELOG) |
 | 2 | Exact Excel schema recognition and import engine | Next |
 | 3 | Historical database and monthly incremental importing (first usable milestone, D2) | Planned |
 | 4 | Account management and Costs management | Planned |

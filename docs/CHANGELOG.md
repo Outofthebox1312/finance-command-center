@@ -12,5 +12,8 @@ All notable changes. Newest first. Each session should read the top entry to pic
 - 45 cross-platform tests (password policy, key wrapping, tamper detection, encrypted file has no readable text, wrong key rejected, vault states, ViewModel flows, **no networking assembly references**). Windows-only tests: App assembly network check and loading every screen.
 - Windows workflow runs on `claude/**` branches and uses Microsoft Testing Platform; Inno Setup per-user installer `FinanceCommandCenter-Setup-0.1.0.exe`.
 
+### Verified
+- GitHub Actions Windows run 46457267131: build OK, 47/47 tests passed, `FinanceCommandCenter-Setup-0.1.0.exe` produced.
+
 ### Next
 - Phase 2: exact Excel schema recognition and import engine (synthetic fixtures in `tests/Fixtures/`).
