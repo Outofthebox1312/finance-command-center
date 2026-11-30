@@ -1,6 +1,7 @@
 using FinanceCommandCenter.Core.Security;
 using FinanceCommandCenter.Core.Storage;
 using FinanceCommandCenter.Data.Database;
+using FinanceCommandCenter.Data.History;
 using FinanceCommandCenter.Data.Security;
 using Microsoft.Data.Sqlite;
 
@@ -93,9 +94,24 @@ public sealed class LocalVault : IVault
             KeyEnvelopeFile.Write(VaultPath, updated);
         }, cancellationToken);
 
-    private sealed class Session(SqliteConnection connection, SensitiveBytes key, string path, KeyEnvelope envelope) : IUnlockedSession
+    private sealed class Session : IUnlockedSession
     {
+        private readonly SqliteConnection connection;
+        private readonly SensitiveBytes key;
+        private readonly string path;
+        private readonly KeyEnvelope envelope;
         private bool _disposed;
+
+        public Session(SqliteConnection connection, SensitiveBytes key, string path, KeyEnvelope envelope)
+        {
+            this.connection = connection;
+            this.key = key;
+            this.path = path;
+            this.envelope = envelope;
+            History = new SqliteHistoryStore(() => Connection);
+        }
+
+        public Core.History.IHistoryStore History { get; }
 
         public SqliteConnection Connection
         {

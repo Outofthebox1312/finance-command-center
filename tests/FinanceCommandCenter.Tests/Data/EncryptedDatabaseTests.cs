@@ -77,14 +77,14 @@ public class EncryptedDatabaseTests
     }
 
     [Fact]
-    public void Uses_sqlite3_multiple_ciphers_and_creates_schema_version_1()
+    public void Uses_sqlite3_multiple_ciphers_and_creates_the_latest_schema_version()
     {
         using var dir = new TempDirectory();
         using var conn = EncryptedDatabase.Open(Path.Combine(dir.Path, "t.db"), RandomNumberGenerator.GetBytes(32), true, Now);
         Assert.StartsWith("SQLite3 Multiple Ciphers", EncryptedDatabase.GetEncryptionLibraryVersion(conn));
         using var cmd = conn.CreateCommand();
         cmd.CommandText = "PRAGMA user_version;";
-        Assert.Equal(1L, cmd.ExecuteScalar());
+        Assert.Equal(2L, cmd.ExecuteScalar());
         cmd.CommandText = "PRAGMA cipher;";
         Assert.Equal("chacha20", cmd.ExecuteScalar());
     }

@@ -16,13 +16,13 @@ public class LocalVaultTests
         using (var session = await vault.CreateAsync(TestSupport.GoodPassword, TestContext.Current.CancellationToken))
         {
             var info = session.GetInfo();
-            Assert.Equal(1, info.SchemaVersion);
+            Assert.Equal(2, info.SchemaVersion);
             Assert.Contains("ChaCha20", info.Cipher);
         }
         Assert.Equal(VaultState.Ready, vault.GetState());
 
         using var reopened = await TestSupport.NewVault(dir).UnlockAsync(TestSupport.GoodPassword, TestContext.Current.CancellationToken);
-        Assert.Equal(1, reopened.GetInfo().SchemaVersion);
+        Assert.Equal(2, reopened.GetInfo().SchemaVersion);
     }
 
     [Fact]

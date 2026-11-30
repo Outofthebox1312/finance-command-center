@@ -30,6 +30,9 @@ public interface IVault
 public interface IUnlockedSession : IDisposable
 {
     DatabaseInfo GetInfo();
+
+    /// <summary>The import history (Phase 3). Only usable while the session is open.</summary>
+    History.IHistoryStore History { get; }
 }
 
 /// <summary>Non-sensitive facts shown on the Settings and Security page.</summary>

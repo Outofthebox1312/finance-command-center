@@ -40,10 +40,14 @@ public static class SheetDetector
     public static IReadOnlyList<SheetDetection> Detect(RawWorkbook workbook) =>
         Schemas.All.Select(schema => Detect(workbook, schema)).ToList();
 
-    public static SheetDetection Detect(RawWorkbook workbook, DatasetSchema schema)
+    /// <param name="aliases">
+    /// Header names the user confirmed earlier for a column (normalised header → column key), e.g.
+    /// "subcategory" → Categories2. Remembered per dataset so the next import is recognised without asking.
+    /// </param>
+    public static SheetDetection Detect(RawWorkbook workbook, DatasetSchema schema, IReadOnlyDictionary<string, string>? aliases = null)
     {
         var candidates = workbook.Sheets
-            .Select(sheet => Evaluate(sheet, schema))
+            .Select(sheet => Evaluate(sheet, schema, aliases))
             .Where(c => c is not null)
             .Select(c => c!)
             .ToList();
@@ -100,7 +104,7 @@ public static class SheetDetector
         RawSheet Sheet, int HeaderRow, Dictionary<string, int> Columns, int MatchedRequired,
         List<string> MissingRequired, List<string> MissingOptional, List<string> Extra, List<string> DuplicateHeaders);
 
-    private static Candidate? Evaluate(RawSheet sheet, DatasetSchema schema)
+    private static Candidate? Evaluate(RawSheet sheet, DatasetSchema schema, IReadOnlyDictionary<string, string>? aliases)
     {
         Candidate? best = null;
         foreach (var row in sheet.Rows.Take(HeaderSearchRows))
@@ -114,7 +118,10 @@ public static class SheetDetector
                 if (cell.Kind != CellKind.Text) continue;
                 var normalized = Schemas.NormalizeHeader(cell.Text);
                 if (normalized.Length == 0) continue;
-                var spec = schema.Columns.FirstOrDefault(c => Schemas.NormalizeHeader(c.Header) == normalized);
+                var spec = schema.Columns.FirstOrDefault(c => Schemas.NormalizeHeader(c.Header) == normalized)
+                           ?? (aliases is not null && aliases.TryGetValue(normalized, out var key)
+                               ? schema.Columns.FirstOrDefault(c => c.Key == key)
+                               : null);
                 if (spec is null) { extra.Add(cell.Text.Trim()); continue; }
                 if (!columns.TryAdd(spec.Key, i)) duplicates.Add(spec.Header);
             }

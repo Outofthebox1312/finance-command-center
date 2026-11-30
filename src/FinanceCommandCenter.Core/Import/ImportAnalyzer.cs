@@ -12,6 +12,13 @@ public sealed record DatasetSummary(
     DateOnly? From,
     DateOnly? To);
 
+/// <summary>Remembered header names per dataset (normalised header → column key), confirmed by the user.</summary>
+public sealed record HeaderAliases(IReadOnlyDictionary<string, string> Bank, IReadOnlyDictionary<string, string> Costs)
+{
+    public static HeaderAliases None { get; } = new(new Dictionary<string, string>(), new Dictionary<string, string>());
+    public IReadOnlyDictionary<string, string> For(DatasetKind kind) => kind == DatasetKind.Bank ? Bank : Costs;
+}
+
 /// <summary>The complete simulation of an import. Nothing is saved by producing it.</summary>
 public sealed record ImportPreview(
     string FileName,
@@ -40,14 +47,14 @@ public sealed record ImportPreview(
 /// </summary>
 public static class ImportAnalyzer
 {
-    public static ImportPreview Analyze(byte[] content, string fileName, BankProfile profile, DateTimeOffset now) =>
-        Analyze(ExcelWorkbookReader.Read(content, fileName), profile, now);
+    public static ImportPreview Analyze(byte[] content, string fileName, BankProfile profile, DateTimeOffset now, HeaderAliases? aliases = null) =>
+        Analyze(ExcelWorkbookReader.Read(content, fileName), profile, now, aliases);
 
-    public static ImportPreview Analyze(RawWorkbook workbook, BankProfile profile, DateTimeOffset now)
+    public static ImportPreview Analyze(RawWorkbook workbook, BankProfile profile, DateTimeOffset now, HeaderAliases? aliases = null)
     {
         var issues = new List<ImportIssue>();
-        var bankDetection = SheetDetector.Detect(workbook, Schemas.Bank);
-        var costsDetection = SheetDetector.Detect(workbook, Schemas.Costs);
+        var bankDetection = SheetDetector.Detect(workbook, Schemas.Bank, aliases?.Bank);
+        var costsDetection = SheetDetector.Detect(workbook, Schemas.Costs, aliases?.Costs);
         AddDetectionIssues(bankDetection, issues);
         AddDetectionIssues(costsDetection, issues);
 

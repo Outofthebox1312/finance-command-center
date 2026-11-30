@@ -13,6 +13,7 @@ public sealed class DemoVault(TimeProvider? time = null) : IVault
     private readonly TimeProvider _time = time ?? TimeProvider.System;
     private string? _password;
     private DateTimeOffset _createdUtc;
+    private readonly InMemoryHistoryStore _history = new(); // survives lock/unlock, gone when the page closes
 
     public string DataDirectory => "Browser memory (demo; nothing is saved)";
 
@@ -28,7 +29,7 @@ public sealed class DemoVault(TimeProvider? time = null) : IVault
         await Task.Delay(150, cancellationToken); // feel of real key derivation
         _password = password;
         _createdUtc = _time.GetUtcNow();
-        return new Session(_createdUtc);
+        return new Session(_createdUtc, _history);
     }
 
     public async Task<IUnlockedSession> UnlockAsync(string password, CancellationToken cancellationToken = default)
@@ -38,12 +39,21 @@ public sealed class DemoVault(TimeProvider? time = null) : IVault
         await Task.Delay(150, cancellationToken);
         if (!string.Equals(password, _password, StringComparison.Ordinal))
             throw new IncorrectPasswordException();
-        return new Session(_createdUtc);
+        return new Session(_createdUtc, _history);
     }
 
-    private sealed class Session(DateTimeOffset createdUtc) : IUnlockedSession
+    private sealed class Session(DateTimeOffset createdUtc, InMemoryHistoryStore history) : IUnlockedSession
     {
         private bool _disposed;
+
+        public Core.History.IHistoryStore History
+        {
+            get
+            {
+                ObjectDisposedException.ThrowIf(_disposed, this);
+                return history;
+            }
+        }
 
         public DatabaseInfo GetInfo()
         {
@@ -52,7 +62,7 @@ public sealed class DemoVault(TimeProvider? time = null) : IVault
                 "Browser memory (demo; nothing is saved)",
                 "None in the demo: the installed app uses ChaCha20-Poly1305",
                 "Not used in the demo",
-                1,
+                2,
                 createdUtc,
                 "Demo only: the installed app uses Argon2id + AES-256-GCM");
         }
