@@ -1,0 +1,36 @@
+# Security design
+
+## Goals
+Offline only, genuinely encrypted storage, password-only unlock with no recovery (D3), no plaintext financial data in logs or temp files.
+
+## Key hierarchy
+1. At setup the app generates a **random 256-bit database key** (`RandomNumberGenerator`).
+2. The password goes through **Argon2id** (libsodium via NSec; 64 MiB, 3 passes, 1 lane; random 16-byte salt) and produces a 256-bit key-encryption key (KEK).
+3. The database key is encrypted with **AES-256-GCM** (random 12-byte nonce, 16-byte tag) under the KEK. The vault format version, KDF settings, salt and wrap algorithm are bound in as *associated data*, so editing them in the file makes unlocking fail.
+4. `vault.key.json` stores salt, settings, nonce, ciphertext and tag. It never contains the password or the raw key.
+5. The database key opens **SQLite3 Multiple Ciphers** with cipher **ChaCha20-Poly1305** (`PRAGMA hexkey`). The whole file is encrypted, including table names, and each page is authenticated.
+
+A wrong password fails the GCM tag check, and the app says "Incorrect password". Changing the password re-wraps the same database key; the database is not re-encrypted.
+
+## Recovery implications
+- **No recovery key** (D3). Forgetting the password, or losing `vault.key.json`, makes the data permanently unreadable. Setup says this plainly and requires typing `I UNDERSTAND`.
+- Backups (Phase 8) must include both the database and the key file.
+
+## Memory and disk hygiene
+- Keys live in `SensitiveBytes` and are zeroed when the session locks or ends.
+- Limitation: WPF's `PasswordBox` returns a .NET `string`, which cannot be wiped from memory. The ViewModels clear their copy after each attempt.
+- `temp_store=MEMORY`, `secure_delete=ON`; the WAL file is encrypted too (tested).
+- Error messages show only an error type, never data. The app writes no logs.
+
+## Network
+The app makes no network requests. Automated tests fail if any app assembly, or any shipped third-party assembly (Microsoft.Data.Sqlite, SQLitePCLRaw, NSec, CommunityToolkit.Mvvm), references `System.Net.Http`, `System.Net.Sockets`, `System.Net.WebClient`, `System.Net.Requests`, WebSockets, Quic, Mail or HttpListener. Only fonts built into Windows are used.
+
+## Dependencies and licences
+| Component | Licence | Native parts |
+|---|---|---|
+| SQLite3 Multiple Ciphers (SQLite3MC.PCLRaw.bundle 2.7.1) | MIT | `sqlite3mc.dll` (win-x64) |
+| libsodium 1.0.22 via NSec.Cryptography 26.4.0 | ISC / MIT | `libsodium.dll` |
+| Microsoft.Data.Sqlite.Core 10.0.15 | MIT | (none) |
+| CommunityToolkit.Mvvm 8.4.2 | MIT | (none) |
+
+Windows DPAPI is **not** used: the password alone protects the key, as D3 requires.

@@ -31,5 +31,17 @@ Add each new decision at the bottom with a date. Never put real financial data i
 
 | D23 | Build route (replaces D1/D22) | Build in **Claude Code online** on the private GitHub repo `finance-command-center`. A GitHub Actions Windows workflow builds, tests and packages the installer (`Setup.exe`). The user downloads it and installs it on their PC. Nothing needs installing on the PC for development. Real data never goes to GitHub or the cloud. |
 
-## Still open
-See the questions in chat / the Project doc `claude/phase0-review.md`.
+| # | Topic | Decision (2026-11-30, Phase 1) |
+|---|---|---|
+| D24 | Argon2id library | **NSec.Cryptography 26.4.0** (MIT), which wraps **libsodium 1.0.22** (widely audited). The pure-C# packages were rejected: Konscious (last release 2024-06) and Isopoh (2023-08). D3's Argon2id condition is met, so the PBKDF2 fallback is not used. |
+| D25 | Argon2id settings | 64 MiB memory, 3 passes, 1 lane (libsodium supports one lane only). Above the OWASP minimum (19 MiB / 2 passes), and about 0.1 s per unlock. Settings are stored in the key file, so they can be raised later without data loss. |
+| D26 | Key file | `vault.key.json` next to `finance.db` in `%LOCALAPPDATA%\PersonalFinanceCommandCenter\`. AES-256-GCM wrap of the random 256-bit DB key; the KDF settings and salt are authenticated (tamper-evident). Written atomically. **Losing this file = losing the data**, so backups (Phase 8) must include it. |
+| D27 | Package versions | Microsoft.Data.Sqlite.Core **10.0.15** (stays on the .NET 10 LTS line; 11.0.0 exists but follows .NET 11), SQLite3MC.PCLRaw.bundle 2.7.1, CommunityToolkit.Mvvm 8.4.2, xunit.v3 4.0.3 on Microsoft Testing Platform. Versions are pinned centrally in `Directory.Packages.props`. |
+| D28 | ViewModels project | ViewModels live in `FinanceCommandCenter.Presentation` (net10.0, no WPF) so they are unit-tested on Linux. The WPF App only contains views. |
+| D29 | Database hardening | `cipher=chacha20`, raw 256-bit key via `PRAGMA hexkey`, WAL journal (also encrypted), `secure_delete=ON`, `temp_store=MEMORY` (no plaintext temp files), no connection pooling (Lock really closes the file). |
+| D30 | Safety on start-up | If only one of the key file or database exists, the app shows a problem screen and **never** creates a new store over existing data. |
+| D31 | Installer | Inno Setup, **per-user install** (no admin rights), self-contained win-x64. The uninstaller never deletes the data folder. The installer is unsigned, so Windows SmartScreen shows a warning on first run. |
+| D32 | CI on Claude branches | The Windows workflow also runs on pushes to `claude/**` branches, so every cloud session produces a downloadable installer. |
+| D33 | Working style | The user asked (2026-11-30) that Claude **proceed with all necessary project work without asking permission each time**. Genuine financial-interpretation questions are still asked (multiple choice); privacy rules are unchanged. |
+| D34 | Out of Phase 1 | Change-password UI, auto-lock after inactivity, dark theme and backup/restore are planned for later phases (see ROADMAP). `ChangePasswordAsync` already exists and is tested. |
+

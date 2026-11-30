@@ -1,0 +1,23 @@
+# Roadmap
+
+Phases follow SPEC §24. Status reflects tested work only.
+
+| Phase | Content | Status |
+|---|---|---|
+| 0 | Workbook inspection, research, architecture, security decisions | Done (DECISIONS D1–D23) |
+| 1 | Desktop project, authentication, encrypted database, navigation | **Done in the cloud tests; Windows CI verification pending** (see CHANGELOG) |
+| 2 | Exact Excel schema recognition and import engine | Next |
+| 3 | Historical database and monthly incremental importing (first usable milestone, D2) | Planned |
+| 4 | Account management and Costs management | Planned |
+| 5 | Reconciliation and data integrity | Planned |
+| 6 | Interactive dashboard and calculations | Planned |
+| 7 | Analytics, reports and goals | Planned |
+| 8 | Backups (must include `vault.key.json`), exports, security validation | Planned |
+| 9 | Benchmarking, UX refinement (dark theme, system theme), final testing | Planned |
+| 10 | Installer polish and documentation | Planned |
+
+## Backlog picked up along the way
+- Change-password screen in Settings and Security (logic exists: `LocalVault.ChangePasswordAsync`).
+- Auto-lock after a configurable idle time.
+- Progressive delay after repeated wrong passwords (Argon2id already makes each guess costly).
+- Optional: raise Argon2id memory on capable PCs (settings are stored per vault).
