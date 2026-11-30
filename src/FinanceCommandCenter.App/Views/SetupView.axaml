@@ -19,15 +19,16 @@
         </Border>
 
         <TextBlock Classes="label" Text="Password (at least 12 characters)"/>
-        <TextBox x:Name="PasswordInput" PasswordChar="•" Text="{Binding Password}"
+        <TextBox x:Name="PasswordInput" PasswordChar="•" Text="{Binding Password}" RevealPassword="{Binding #ShowPassword.IsChecked}"
                  AutomationProperties.Name="Password"/>
         <TextBlock Classes="error" Text="{Binding PasswordProblem}" IsVisible="{Binding PasswordProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
         <TextBlock Classes="hint" Text="{Binding PasswordHint}" IsVisible="{Binding PasswordHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
 
         <TextBlock Classes="label" Text="Repeat password"/>
-        <TextBox x:Name="ConfirmInput" PasswordChar="•" Text="{Binding ConfirmPassword}"
+        <TextBox x:Name="ConfirmInput" PasswordChar="•" Text="{Binding ConfirmPassword}" RevealPassword="{Binding #ShowPassword.IsChecked}"
                  AutomationProperties.Name="Repeat password"/>
         <TextBlock Classes="error" Text="{Binding MismatchMessage}" IsVisible="{Binding MismatchMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+        <CheckBox x:Name="ShowPassword" Margin="0,8,0,0" Content="Show password" IsTabStop="True"/>
 
         <TextBlock Classes="label" Text="{Binding ConfirmationInstruction}"/>
         <TextBox x:Name="ConfirmationInput" Text="{Binding ConfirmationText}" PlaceholderText="{Binding RequiredPhrase}"

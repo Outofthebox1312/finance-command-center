@@ -37,10 +37,20 @@ public class ScreenTests
             window.KeyTextInput(Passphrase);
             window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.None);
             window.KeyTextInput(Passphrase);
+            window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.None); // "Show password" checkbox
             window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.None);
             window.KeyTextInput(PasswordPolicy.RequiredConfirmationPhrase);
             Pump();
             Assert.Equal(Passphrase, setup.Password);
+            var passwordBox = Find<TextBox>(window, "PasswordInput");
+            Assert.False(passwordBox.RevealPassword); // hidden by default
+            Find<CheckBox>(window, "ShowPassword").IsChecked = true;
+            Pump();
+            Assert.True(passwordBox.RevealPassword);
+            Assert.True(Find<TextBox>(window, "ConfirmInput").RevealPassword);
+            Screenshot(window, "2b-setup-revealed");
+            Find<CheckBox>(window, "ShowPassword").IsChecked = false;
+            Pump();
             Assert.Equal(Passphrase, setup.ConfirmPassword);
             Assert.True(setup.CreateCommand.CanExecute(null));
             Screenshot(window, "2-setup-filled");
@@ -60,6 +70,7 @@ public class ScreenTests
             window.KeyPressQwerty(PhysicalKey.L, RawInputModifiers.Control);
             Pump();
             var unlock = Assert.IsType<UnlockViewModel>(main.CurrentPage);
+            Assert.False(Find<TextBox>(window, "PasswordInput").RevealPassword); // reset after locking
             Screenshot(window, "5-unlock");
 
             Find<TextBox>(window, "PasswordInput").Focus();

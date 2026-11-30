@@ -7,7 +7,8 @@
     <StackPanel>
       <TextBlock Classes="heading" Text="Unlock your finances"/>
       <TextBlock Classes="label" Text="Password"/>
-      <TextBox x:Name="PasswordInput" PasswordChar="•" Text="{Binding Password}" AutomationProperties.Name="Password"/>
+      <TextBox x:Name="PasswordInput" PasswordChar="•" Text="{Binding Password}" RevealPassword="{Binding #ShowPassword.IsChecked}" AutomationProperties.Name="Password"/>
+      <CheckBox x:Name="ShowPassword" Margin="0,8,0,0" Content="Show password"/>
       <TextBlock Classes="error" Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
       <Button Classes="primary" Margin="0,20,0,0" IsDefault="True" Command="{Binding UnlockCommand}" Content="Unlock"/>
       <TextBlock Classes="secondary" Margin="0,8,0,0" Text="Unlocking…" IsVisible="{Binding IsBusy}"/>

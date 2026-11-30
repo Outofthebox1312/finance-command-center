@@ -2,6 +2,11 @@
 
 All notable changes. Newest first. Each session should read the top entry to pick up where the last one stopped.
 
+## [0.2.1] 2026-11-30
+### Added
+- "Show password" checkbox on the setup and unlock screens (off by default, resets after locking). Requested by the user.
+- User confirmed the online demo loads and works.
+
 ## [0.2.0] Avalonia + online demo, 2026-11-30
 ### Changed
 - **UI moved from WPF to Avalonia 12.2** (D35). Same screens and behaviour: setup, unlock, shell with eight sections, Settings and Security.
