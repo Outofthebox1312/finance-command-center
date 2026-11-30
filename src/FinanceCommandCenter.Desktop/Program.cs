@@ -25,7 +25,7 @@ internal static class Program
         using var singleInstance = new Mutex(initiallyOwned: true, @"Local\PersonalFinanceCommandCenter.SingleInstance", out var isFirst);
         if (!isFirst) return 0;
 
-        FinanceCommandCenter.App.App.CreateMainViewModel = () => new MainViewModel(new LocalVault(DataDirectory));
+        FinanceCommandCenter.App.App.CreateMainViewModel = picker => new MainViewModel(new LocalVault(DataDirectory), picker: picker);
         return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 

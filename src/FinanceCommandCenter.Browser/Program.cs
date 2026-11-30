@@ -12,7 +12,8 @@ internal static class Program
 {
     private static Task Main(string[] args)
     {
-        FinanceCommandCenter.App.App.CreateMainViewModel = () => new MainViewModel(new DemoVault(), isDemo: true);
+        // Demo: no file picker; only generated sample workbooks can be analysed.
+        FinanceCommandCenter.App.App.CreateMainViewModel = _ => new MainViewModel(new DemoVault(), isDemo: true);
         return AppBuilder.Configure<FinanceCommandCenter.App.App>()
             .WithInterFont()
             .StartBrowserAppAsync("out");

@@ -31,6 +31,14 @@ public static class NetworkReferenceInspector
         "SQLitePCLRaw.batteries_v2",
         "NSec.Cryptography",
         "CommunityToolkit.Mvvm",
+        "ClosedXML",
+        "ClosedXML.Parser",
+        "DocumentFormat.OpenXml",
+        "DocumentFormat.OpenXml.Framework",
+        "ExcelNumberFormat",
+        "SixLabors.Fonts",
+        "RBush",
+        "System.IO.Packaging",
     ];
 
     /// <summary>Name prefixes of shipped UI libraries (Avalonia and its rendering engine); checked too.</summary>

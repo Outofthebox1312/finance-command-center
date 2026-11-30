@@ -52,3 +52,14 @@ Add each new decision at the bottom with a date. Never put real financial data i
 | D36 | Shipped Avalonia parts | Only Windows platform code ships (`Avalonia.Win32` + Skia, not `Avalonia.Desktop`); `dotnet publish` fails if Linux/macOS platform assemblies (which use sockets) are present. **Reviewed exception:** `Avalonia.DesignerSupport` and `Avalonia.Remote.Protocol` (IDE previewer) reference `System.Net.Sockets`, but only open a connection when a design tool launches the app in design mode; `Avalonia.Controls` links to them, so removing them could crash the app. The network test allows exactly these two references and separately fails if any of our assemblies references them. The Inter font is embedded. |
 | D37 | Screen tests | Avalonia headless tests (Skia rendering) run in the cloud: they type into the real screens, and can save screenshots for review. They replace the Windows-only WPF test project. |
 | D38 | Crash dumps | `createdump.exe` is removed from the self-contained publish (privacy rule 4); publishing fails if it is present. |
+
+| # | Topic | Decision (2026-11-30, Phase 2) |
+|---|---|---|
+| D39 | Show password | Setup and unlock screens have a "Show password" checkbox (user request). Off by default and reset after locking. |
+| D40 | Excel library | ClosedXML 0.105.1 (MIT) reads workbooks in memory, with no temporary files. Its font dependency SixLabors.Fonts resolves to 1.0.0 (Apache-2.0); later versions use a different licence, so check before upgrading. None of the Excel libraries references networking assemblies (tested). |
+| D41 | Header tolerance | Headers match when they are equal after removing **all** whitespace and ignoring capitals ("Value Date" = "valuedate", "Name1" = "Name 1"). Nothing else is tolerated. The header row may be in the first 10 rows. Extra columns are ignored with an info message. |
+| D42 | Blocking vs. row problems | The import is blocked only by format problems: a missing or renamed required column, repeated columns, two equally matching sheets, or neither dataset found. Bad values only reject that row (listed as an error). Balance breaks, text dates and duplicates are warnings. A missing sheet for one dataset is a warning if the other is recognised. |
+| D43 | Bank text dates | The bank Transaction Date also accepts text `yyyy-MM-dd` (flagged), besides `dd-MM-yyyy`. D8's strict rule (dd-MM-yyyy only) applies to Costs. |
+| D44 | Account profile | Until account settings exist (Phase 4), bank rows use the profile "Main account", EUR (D4). The preview shows it. |
+| D45 | Demo imports | The online demo can only analyse generated sample workbooks. Real files are refused, and there is no file dialog in the demo. |
+

@@ -111,6 +111,30 @@ public class ScreenTests
     });
 
     [Fact]
+    public Task Import_centre_shows_previews_for_the_sample_workbooks() => Ui.Run(async () =>
+    {
+        var vault = new DemoVault();
+        using var session = await vault.CreateAsync(Passphrase);
+        var import = new ImportCentreViewModel(isDemo: true, picker: null);
+        var shell = new ShellViewModel(session, () => { }, import);
+        var window = new Window { Content = new Views.ShellView { DataContext = shell }, Width = 1280, Height = 900 };
+        window.Show();
+        shell.SelectedSection = import;
+        Pump();
+        Screenshot(window, "7-import-empty");
+
+        foreach (var key in new[] { "clean", "problems", "needs-mapping" })
+        {
+            await import.LoadSampleCommand.ExecuteAsync(key);
+            Pump();
+            Assert.True(import.HasPreview);
+            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == import.Verdict && t.IsEffectivelyVisible);
+            Screenshot(window, "8-import-" + key);
+        }
+        window.Close();
+    });
+
+    [Fact]
     public Task Demo_mode_shows_the_made_up_data_banner() => Ui.Run(() =>
     {
         using var main = new MainViewModel(new DemoVault(), isDemo: true);

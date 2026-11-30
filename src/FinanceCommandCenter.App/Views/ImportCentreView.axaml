@@ -1,0 +1,190 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FinanceCommandCenter.Presentation.ViewModels"
+             xmlns:demo="using:FinanceCommandCenter.Presentation.Demo"
+             x:Class="FinanceCommandCenter.App.Views.ImportCentreView"
+             x:DataType="vm:ImportCentreViewModel">
+  <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="0,0,8,24">
+      <TextBlock Classes="heading" Text="{Binding Title}"/>
+      <TextBlock Classes="secondary" Text="{Binding Intro}" MaxWidth="760" HorizontalAlignment="Left"/>
+
+      <!-- Windows app: choose or drop a real workbook -->
+      <Border x:Name="DropZone" IsVisible="{Binding CanUseRealFiles}" Margin="0,16,0,0" Padding="24"
+              BorderBrush="{StaticResource BorderBrushLight}" BorderThickness="2" CornerRadius="8"
+              Background="{StaticResource CardBackground}" DragDrop.AllowDrop="True">
+        <StackPanel Spacing="10">
+          <TextBlock FontWeight="SemiBold" Text="Drop your .xlsx workbook here"/>
+          <TextBlock Classes="secondary" Text="Or choose it with the button. The file is only read, never changed or copied."/>
+          <Button Classes="primary" HorizontalAlignment="Left" Command="{Binding ChooseFileCommand}" Content="Choose workbook…"/>
+        </StackPanel>
+      </Border>
+
+      <!-- Online demo: made-up samples only -->
+      <ItemsControl IsVisible="{Binding IsDemo}" Margin="0,16,0,0" ItemsSource="{Binding Samples}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="demo:SampleWorkbooks+Sample">
+            <Button Margin="0,0,12,12" Padding="16,12" Width="250" Height="104" HorizontalContentAlignment="Left" VerticalContentAlignment="Top"
+                    Background="{StaticResource CardBackground}" BorderBrush="{StaticResource BorderBrushLight}" BorderThickness="1"
+                    Command="{Binding $parent[ItemsControl].((vm:ImportCentreViewModel)DataContext).LoadSampleCommand}"
+                    CommandParameter="{Binding Key}">
+              <StackPanel Spacing="4">
+                <TextBlock FontWeight="SemiBold" Text="{Binding Title}"/>
+                <TextBlock Classes="secondary" FontSize="12" Text="{Binding Description}"/>
+              </StackPanel>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <TextBlock Classes="secondary" Margin="0,8,0,0" Text="Checking the workbook…" IsVisible="{Binding IsBusy}"/>
+      <TextBlock Classes="error" Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+
+      <!-- Preview -->
+      <StackPanel IsVisible="{Binding HasPreview}" Margin="0,16,0,0">
+        <Border CornerRadius="6" Padding="14,10" Classes.ok="{Binding VerdictOk}" Classes.attention="{Binding !VerdictOk}">
+          <Border.Styles>
+            <Style Selector="Border.ok"><Setter Property="Background" Value="{StaticResource OkBackground}"/></Style>
+            <Style Selector="Border.attention"><Setter Property="Background" Value="{StaticResource WarnBackground}"/></Style>
+          </Border.Styles>
+          <TextBlock FontWeight="SemiBold" Text="{Binding Verdict}"/>
+        </Border>
+        <TextBlock Classes="secondary" Margin="0,8,0,0" Text="{Binding FileLine}"/>
+        <TextBlock Classes="secondary" Margin="0,4,0,0" FontStyle="Italic" Text="{Binding NotSavedNotice}"/>
+
+        <Grid ColumnDefinitions="*,24,*" Margin="0,16,0,0">
+          <Border Classes="card" Padding="20">
+            <StackPanel>
+              <TextBlock FontWeight="SemiBold" FontSize="16" Margin="0,0,0,10" Text="Account overview"/>
+              <ItemsControl ItemsSource="{Binding BankSummary}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:SummaryLine">
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                      <TextBlock Classes="secondary" Text="{Binding Label}"/>
+                      <TextBlock Grid.Column="1" Margin="12,0,0,0" FontWeight="SemiBold" Text="{Binding Value}" HorizontalAlignment="Right" TextAlignment="Right"/>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Classes="secondary" Margin="0,10,0,0" FontSize="12" Text="{Binding BalanceLine}"/>
+            </StackPanel>
+          </Border>
+          <Border Grid.Column="2" Classes="card" Padding="20">
+            <StackPanel>
+              <TextBlock FontWeight="SemiBold" FontSize="16" Margin="0,0,0,10" Text="Costs"/>
+              <ItemsControl ItemsSource="{Binding CostsSummary}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:SummaryLine">
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                      <TextBlock Classes="secondary" Text="{Binding Label}"/>
+                      <TextBlock Grid.Column="1" Margin="12,0,0,0" FontWeight="SemiBold" Text="{Binding Value}" HorizontalAlignment="Right" TextAlignment="Right"/>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+        </Grid>
+
+        <TextBlock Classes="section" Text="Findings"/>
+        <TextBlock Classes="secondary" Margin="0,0,0,8" Text="{Binding IssueCountLine}"/>
+        <ItemsControl ItemsSource="{Binding Issues}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:IssueLine">
+              <Border Margin="0,0,0,6" Padding="12,8" CornerRadius="6" Background="{StaticResource CardBackground}"
+                      BorderBrush="{StaticResource BorderBrushLight}" BorderThickness="1">
+                <Grid ColumnDefinitions="64,*">
+                  <Border CornerRadius="4" Padding="6,2" VerticalAlignment="Top" HorizontalAlignment="Left"
+                          Classes.err="{Binding IsError}" Classes.warn="{Binding IsWarning}">
+                    <Border.Styles>
+                      <Style Selector="Border"><Setter Property="Background" Value="{StaticResource TableHeader}"/></Style>
+                      <Style Selector="Border.err"><Setter Property="Background" Value="{StaticResource DangerBackground}"/></Style>
+                      <Style Selector="Border.warn"><Setter Property="Background" Value="{StaticResource WarnBackground}"/></Style>
+                    </Border.Styles>
+                    <TextBlock FontSize="12" FontWeight="SemiBold" Text="{Binding Severity}"/>
+                  </Border>
+                  <StackPanel Grid.Column="1" Spacing="2">
+                    <TextBlock Classes="secondary" FontSize="12" Text="{Binding Where}"/>
+                    <TextBlock Text="{Binding Message}"/>
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock Classes="section" Text="Account overview rows"/>
+        <TextBlock Classes="secondary" Margin="0,0,0,8" Text="{Binding RowsNote}"/>
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+          <StackPanel>
+            <Border Background="{StaticResource TableHeader}" Padding="10,6" CornerRadius="4">
+              <Grid ColumnDefinitions="50,100,100,120,120,120,260,70">
+                <TextBlock Classes="headcell" Text="Row"/>
+                <TextBlock Classes="headcell" Grid.Column="1" Text="Date"/>
+                <TextBlock Classes="headcell" Grid.Column="2" Text="Value date"/>
+                <TextBlock Classes="headcell" Grid.Column="3" Text="Before" TextAlignment="Right"/>
+                <TextBlock Classes="headcell" Grid.Column="4" Text="Movement" TextAlignment="Right"/>
+                <TextBlock Classes="headcell" Grid.Column="5" Text="After" TextAlignment="Right"/>
+                <TextBlock Classes="headcell" Grid.Column="6" Text="Description"/>
+                <TextBlock Classes="headcell" Grid.Column="7" Text="Status"/>
+              </Grid>
+            </Border>
+            <ItemsControl ItemsSource="{Binding BankRows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:BankLine">
+                  <Grid ColumnDefinitions="50,100,100,120,120,120,260,70" Margin="10,4">
+                    <TextBlock Classes="cell secondary" Text="{Binding Row}"/>
+                    <TextBlock Classes="cell" Grid.Column="1" Text="{Binding Date}"/>
+                    <TextBlock Classes="cell" Grid.Column="2" Text="{Binding ValueDate}"/>
+                    <TextBlock Classes="cell" Grid.Column="3" Text="{Binding Before}" TextAlignment="Right"/>
+                    <TextBlock Classes="cell" Grid.Column="4" Text="{Binding Cost}" TextAlignment="Right" FontWeight="SemiBold"/>
+                    <TextBlock Classes="cell" Grid.Column="5" Text="{Binding After}" TextAlignment="Right"/>
+                    <TextBlock Classes="cell" Grid.Column="6" Text="{Binding Description}"/>
+                    <TextBlock Classes="cell secondary" Grid.Column="7" Text="{Binding Status}"/>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </ScrollViewer>
+
+        <TextBlock Classes="section" Text="Costs rows"/>
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+          <StackPanel>
+            <Border Background="{StaticResource TableHeader}" Padding="10,6" CornerRadius="4">
+              <Grid ColumnDefinitions="50,100,220,120,140,110,140,70">
+                <TextBlock Classes="headcell" Text="Row"/>
+                <TextBlock Classes="headcell" Grid.Column="1" Text="Date"/>
+                <TextBlock Classes="headcell" Grid.Column="2" Text="Description"/>
+                <TextBlock Classes="headcell" Grid.Column="3" Text="Category"/>
+                <TextBlock Classes="headcell" Grid.Column="4" Text="Categories 2"/>
+                <TextBlock Classes="headcell" Grid.Column="5" Text="Cost" TextAlignment="Right"/>
+                <TextBlock Classes="headcell" Grid.Column="6" Text="People"/>
+                <TextBlock Classes="headcell" Grid.Column="7" Text="Status"/>
+              </Grid>
+            </Border>
+            <ItemsControl ItemsSource="{Binding CostRows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:CostLine">
+                  <Grid ColumnDefinitions="50,100,220,120,140,110,140,70" Margin="10,4">
+                    <TextBlock Classes="cell secondary" Text="{Binding Row}"/>
+                    <TextBlock Classes="cell" Grid.Column="1" Text="{Binding Date}"/>
+                    <TextBlock Classes="cell" Grid.Column="2" Text="{Binding Description}"/>
+                    <TextBlock Classes="cell" Grid.Column="3" Text="{Binding Category}"/>
+                    <TextBlock Classes="cell" Grid.Column="4" Text="{Binding Subcategory}"/>
+                    <TextBlock Classes="cell" Grid.Column="5" Text="{Binding Cost}" TextAlignment="Right" FontWeight="SemiBold"/>
+                    <TextBlock Classes="cell" Grid.Column="6" Text="{Binding People}"/>
+                    <TextBlock Classes="cell secondary" Grid.Column="7" Text="{Binding Status}"/>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </ScrollViewer>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

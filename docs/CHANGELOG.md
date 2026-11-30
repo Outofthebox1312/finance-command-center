@@ -2,6 +2,16 @@
 
 All notable changes. Newest first. Each session should read the top entry to pick up where the last one stopped.
 
+## [0.3.0] Phase 2: Excel recognition and import engine, 2026-11-30
+### Added
+- **Import engine** (`Core/Import`): in-memory .xlsx reading (ClosedXML), sheet recognition by headers first and names second (renamed sheets, reordered columns, `Sheet1` legacy name), tolerant header matching (D41), and format problems that stop the import (D42).
+- Separate date rules for Transaction Date (Excel date / serial), valuedate (YYYYMMDD) and Costs Date (D8); exact decimal amounts; unambiguous text amounts only; currency codes (FORMULAS.md §A).
+- Bank Level 1 and Level 2 balance checks with order detection (FORMULAS.md §B); duplicates inside a workbook (§D).
+- **Import Centre** screen: choose or drag a workbook (Windows app), sample workbooks (online demo), verdict, per-sheet summary (SPEC §8), findings, and row tables. Nothing is saved yet (Phase 3).
+- Dutch formatting helper (€ 1.234,56, 28-11-2026) that does not depend on PC settings.
+- Synthetic sample workbooks (`SampleWorkbooks`), used by the demo and the tests.
+- 121 tests pass (cloud), including screen tests of the Import Centre.
+
 ## [0.2.1] 2026-11-30
 ### Added
 - "Show password" checkbox on the setup and unlock screens (off by default, resets after locking). Requested by the user.

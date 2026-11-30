@@ -12,6 +12,7 @@
     <DataTemplate DataType="vm:ShellViewModel"><views:ShellView/></DataTemplate>
     <DataTemplate DataType="vm:PlaceholderSectionViewModel"><views:PlaceholderSectionView/></DataTemplate>
     <DataTemplate DataType="vm:SecuritySectionViewModel"><views:SecuritySectionView/></DataTemplate>
+    <DataTemplate DataType="vm:ImportCentreViewModel"><views:ImportCentreView/></DataTemplate>
   </Application.DataTemplates>
 
   <Application.Resources>
@@ -32,6 +33,11 @@
     <SolidColorBrush x:Key="DangerText" Color="#9B1C1C"/>
     <SolidColorBrush x:Key="DemoBackground" Color="#FFF4CE"/>
     <SolidColorBrush x:Key="DemoText" Color="#6B4E00"/>
+    <SolidColorBrush x:Key="OkBackground" Color="#E6F4EF"/>
+    <SolidColorBrush x:Key="OkText" Color="#14532D"/>
+    <SolidColorBrush x:Key="WarnBackground" Color="#FFF4CE"/>
+    <SolidColorBrush x:Key="WarnText" Color="#7A4B00"/>
+    <SolidColorBrush x:Key="TableHeader" Color="#EEF1F4"/>
   </Application.Resources>
 
   <Application.Styles>
@@ -82,6 +88,23 @@
     <Style Selector="Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{StaticResource AccentHover}"/>
       <Setter Property="Foreground" Value="White"/>
+    </Style>
+
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontSize" Value="17"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Margin" Value="0,24,0,8"/>
+    </Style>
+    <Style Selector="TextBlock.cell">
+      <Setter Property="TextWrapping" Value="NoWrap"/>
+      <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+      <Setter Property="Margin" Value="0,0,12,0"/>
+      <Setter Property="FontFeatures" Value="+tnum"/>
+    </Style>
+    <Style Selector="TextBlock.headcell">
+      <Setter Property="TextWrapping" Value="NoWrap"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Margin" Value="0,0,12,0"/>
     </Style>
 
     <!-- Navigation list -->

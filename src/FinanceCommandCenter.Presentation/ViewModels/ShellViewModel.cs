@@ -10,7 +10,7 @@ public sealed partial class ShellViewModel : ObservableObject
 {
     private readonly Action _lock;
 
-    public ShellViewModel(IUnlockedSession session, Action lockAction)
+    public ShellViewModel(IUnlockedSession session, Action lockAction, ImportCentreViewModel? importCentre = null)
     {
         _lock = lockAction;
         Sections =
@@ -21,7 +21,7 @@ public sealed partial class ShellViewModel : ObservableObject
             new PlaceholderSectionViewModel("Reconciliation Centre", "Match bank movements to detailed costs.", 5),
             new PlaceholderSectionViewModel("Analytics and Reports", "Custom reports and comparisons.", 7),
             new PlaceholderSectionViewModel("Financial Goals", "Savings targets and progress.", 7),
-            new PlaceholderSectionViewModel("Import Centre", "Drag and drop your monthly workbook.", 2),
+            importCentre ?? new ImportCentreViewModel(isDemo: false, picker: null),
             new SecuritySectionViewModel(session.GetInfo()),
         ];
         _selectedSection = Sections[0];

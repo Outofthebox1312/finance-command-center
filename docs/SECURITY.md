@@ -16,6 +16,9 @@ A wrong password fails the GCM tag check, and the app says "Incorrect password".
 - **No recovery key** (D3). Forgetting the password, or losing `vault.key.json`, makes the data permanently unreadable. Setup says this plainly and requires typing `I UNDERSTAND`.
 - Backups (Phase 8) must include both the database and the key file.
 
+## Workbook import
+Workbooks are read entirely in memory (no temporary files), with limits of 50 MB, 200,000 rows per sheet and 100 columns. Error messages name the problem and the row/column, never cell contents beyond the single value being explained in the preview. The preview exists only on screen.
+
 ## Memory and disk hygiene
 - Keys live in `SensitiveBytes` and are zeroed when the session locks or ends.
 - Limitation: the password text box holds a .NET `string`, which cannot be wiped from memory. The ViewModels clear their copy after each attempt.
@@ -35,5 +38,8 @@ The browser demo (D35) has **no encryption and no storage**: it keeps a made-up 
 | libsodium 1.0.22 via NSec.Cryptography 26.4.0 | ISC / MIT | `libsodium.dll` |
 | Microsoft.Data.Sqlite.Core 10.0.15 | MIT | (none) |
 | CommunityToolkit.Mvvm 8.4.2 | MIT | (none) |
+| ClosedXML 0.105.1 (+ DocumentFormat.OpenXml, ExcelNumberFormat, RBush, ClosedXML.Parser) | MIT | (none) |
+| SixLabors.Fonts 1.0.0 (via ClosedXML) | Apache-2.0 | (none) |
+| Avalonia 12.2 (+ SkiaSharp, HarfBuzzSharp) | MIT | `libSkiaSharp.dll`, `libHarfBuzzSharp.dll` |
 
 Windows DPAPI is **not** used: the password alone protects the key, as D3 requires.

@@ -16,10 +16,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private ObservableObject? _currentPage;
 
-    public MainViewModel(IVault vault, bool isDemo = false)
+    private readonly IWorkbookPicker? _picker;
+
+    public MainViewModel(IVault vault, bool isDemo = false, IWorkbookPicker? picker = null)
     {
         _vault = vault;
         IsDemo = isDemo;
+        _picker = picker;
         ShowStartPage();
     }
 
@@ -54,7 +57,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         _session = session;
         OnPropertyChanged(nameof(IsUnlocked));
-        CurrentPage = new ShellViewModel(session, Lock);
+        CurrentPage = new ShellViewModel(session, Lock, new ImportCentreViewModel(IsDemo, _picker));
     }
 
     /// <summary>Closes the database, wipes the key from memory and returns to the unlock screen.</summary>

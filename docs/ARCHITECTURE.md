@@ -3,7 +3,7 @@
 ## Projects
 | Project | Target | Responsibility | Depends on |
 |---|---|---|---|
-| `src/FinanceCommandCenter.Core` | net10.0 | Domain, security rules (password policy, key wrapping, vault file), interfaces (`IVault`, `IKeyDerivation`). Later: import engine, calculations. No UI, no network. | (none) |
+| `src/FinanceCommandCenter.Core` | net10.0 | Domain, security rules (password policy, key wrapping, vault file), interfaces (`IVault`, `IKeyDerivation`), **import engine** (`Import/`), Dutch formatting. No UI, no network. | ClosedXML |
 | `src/FinanceCommandCenter.Data` | net10.0 | Encrypted SQLite (`EncryptedDatabase`, `SchemaMigrations`), Argon2id (`Argon2idKeyDerivation`), `LocalVault` (implements `IVault`). | Core, Microsoft.Data.Sqlite.Core, SQLite3MC.PCLRaw.bundle, NSec.Cryptography |
 | `src/FinanceCommandCenter.Presentation` | net10.0 | MVVM ViewModels (CommunityToolkit.Mvvm), no UI framework. Also `DemoVault`, the in-memory store used only by the online demo. | Core |
 | `src/FinanceCommandCenter.App` | net10.0 | Shared **Avalonia** views (`.axaml`), styles, `App`, `MainWindow`/`MainView`. The host chooses the store via `App.CreateMainViewModel`. | Presentation, Avalonia |
@@ -11,6 +11,12 @@
 | `src/FinanceCommandCenter.Browser` | net10.0-browser | **Online demo** (WebAssembly): same screens, `DemoVault`, made-up data only, demo banner. | App |
 | `tests/FinanceCommandCenter.Tests` | net10.0 | xUnit v3 tests, run in the cloud and on Windows. | Core, Data, Presentation |
 | `tests/FinanceCommandCenter.App.Tests` | net10.0 | Avalonia headless screen tests (real rendering, simulated typing, optional screenshots via `PFCC_SCREENSHOT_DIR`) and the no-network check for the desktop app and UI libraries. | App, Data, Desktop |
+
+## Import engine (Phase 2)
+`ExcelWorkbookReader` (bytes → `RawWorkbook`, values untouched) → `SheetDetector` (headers first, names second) →
+`RowParsers` with `DateParsers` / `AmountParser` / `CurrencyParser` → `BalanceChecks` (Level 1/2) →
+`DuplicateFinder` → `ImportPreview` (counts, records, findings). `ImportAnalyzer.Analyze` runs the whole chain.
+It is pure logic: nothing is stored. The Import Centre ViewModel turns the preview into display lines.
 
 ## Screen flow
 `MainViewModel` checks `IVault.GetState()`:

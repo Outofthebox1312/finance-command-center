@@ -15,6 +15,8 @@ public class NoNetworkTests
         Assert.Contains(assemblies, p => p.EndsWith("FinanceCommandCenter.Presentation.dll"));
         Assert.Contains(assemblies, p => p.EndsWith("NSec.Cryptography.dll"));
         Assert.Contains(assemblies, p => p.EndsWith("Microsoft.Data.Sqlite.dll"));
+        Assert.Contains(assemblies, p => p.EndsWith("ClosedXML.dll"));
+        Assert.Contains(assemblies, p => p.EndsWith("DocumentFormat.OpenXml.dll"));
 
         Assert.Empty(NetworkReferenceInspector.FindViolations(assemblies));
     }

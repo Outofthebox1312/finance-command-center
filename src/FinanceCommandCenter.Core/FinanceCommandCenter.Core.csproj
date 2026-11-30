@@ -1,6 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Domain logic, security rules, (later) import engine and calculations. No UI, no network. -->
+  <!-- Domain logic, security rules, import engine and calculations. No UI, no network. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- Reads .xlsx workbooks in memory (MIT). -->
+    <PackageReference Include="ClosedXML" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="FinanceCommandCenter.Tests" />
+  </ItemGroup>
 </Project>
