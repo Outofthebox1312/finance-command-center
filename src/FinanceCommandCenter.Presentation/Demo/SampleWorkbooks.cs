@@ -13,8 +13,10 @@ public static class SampleWorkbooks
 
     public static IReadOnlyList<Sample> All { get; } =
     [
-        new("clean", "Clean workbook", "Three months of made-up bank and Costs rows in the exact format. Everything checks out.",
+        new("clean", "Clean workbook", "Three months of made-up bank and Costs rows in the exact format. Import this first.",
             "sample-clean.xlsx", Clean),
+        new("next-month", "Next month's workbook", "The same history plus November. One category and one description were edited in Excel.",
+            "sample-next-month.xlsx", NextMonth),
         new("problems", "Workbook with problems", "Renamed sheets, reordered and missing columns, bad dates, a balance break and duplicates.",
             "sample-with-problems.xlsx", WithProblems),
         new("empty-costs", "Empty Costs sheet", "Bank rows only; the Costs sheet has just its headers (valid).",
@@ -34,6 +36,28 @@ public static class SampleWorkbooks
         using var wb = new XLWorkbook();
         WriteBank(wb.AddWorksheet("account overview"), BankHeaders, GenerateBankMoves(), 2450.00m);
         WriteCosts(wb.AddWorksheet("costs"), CostsHeaders, GenerateCosts());
+        return Save(wb);
+    }
+
+    /// <summary>
+    /// The monthly follow-up to <see cref="Clean"/>: the same rows (full history) plus a fourth month, with one
+    /// Costs category and one bank description edited, as happens when the user tidies up the workbook (D10, D18).
+    /// </summary>
+    public static byte[] NextMonth()
+    {
+        using var wb = new XLWorkbook();
+        var moves = GenerateBankMoves(lastMonth: 11);
+        moves[4] = moves[4] with { Description = moves[4].Description + " - receipt checked" };
+        WriteBank(wb.AddWorksheet("account overview"), BankHeaders, moves, 2450.00m);
+        var costs = GenerateCosts();
+        costs[0] = costs[0] with { Category = "Household", Category2 = "Cleaning" };
+        costs.AddRange(
+        [
+            new(new DateOnly(2026, 11, 2), "Weekly groceries", "Groceries", "Supermarket", 61.35m, "EUR", "Alex", ""),
+            new(new DateOnly(2026, 11, 7), "Train tickets", "Transport", "Public transport", 23.80m, "EUR", "Sam", ""),
+            new(new DateOnly(2026, 11, 14), "Cinema evening", "Leisure", "Going out", 27.00m, "EUR", "Alex", "Sam"),
+        ]);
+        WriteCosts(wb.AddWorksheet("costs"), CostsHeaders, costs.OrderBy(r => r.Date).ToList());
         return Save(wb);
     }
 
@@ -101,12 +125,12 @@ public static class SampleWorkbooks
 
     // ---------- made-up data ----------
 
-    public static List<BankMove> GenerateBankMoves()
+    public static List<BankMove> GenerateBankMoves(int lastMonth = 10)
     {
         var rng = new Random(20261130);
         var moves = new List<BankMove>();
         string[] shops = ["Example Supermarket", "Corner Bakery (sample)", "Demo Pharmacy", "Sample Bookshop", "Test Petrol Station"];
-        for (var month = 8; month <= 10; month++)
+        for (var month = 8; month <= lastMonth; month++)
         {
             moves.Add(new(new DateOnly(2026, month, 1), 0, 2850.00m, "Salary - Example Employer BV"));
             moves.Add(new(new DateOnly(2026, month, 2), 1, -1150.00m, "Rent - Sample Housing"));

@@ -13,6 +13,7 @@
     <DataTemplate DataType="vm:PlaceholderSectionViewModel"><views:PlaceholderSectionView/></DataTemplate>
     <DataTemplate DataType="vm:SecuritySectionViewModel"><views:SecuritySectionView/></DataTemplate>
     <DataTemplate DataType="vm:ImportCentreViewModel"><views:ImportCentreView/></DataTemplate>
+    <DataTemplate DataType="vm:HistorySectionViewModel"><views:HistorySectionView/></DataTemplate>
   </Application.DataTemplates>
 
   <Application.Resources>

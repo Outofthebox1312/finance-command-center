@@ -57,7 +57,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         _session = session;
         OnPropertyChanged(nameof(IsUnlocked));
-        CurrentPage = new ShellViewModel(session, Lock, new ImportCentreViewModel(IsDemo, _picker));
+        CurrentPage = new ShellViewModel(session, Lock, new ImportCentreViewModel(IsDemo, _picker, session.History));
     }
 
     /// <summary>Closes the database, wipes the key from memory and returns to the unlock screen.</summary>

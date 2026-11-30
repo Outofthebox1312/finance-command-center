@@ -13,15 +13,19 @@ public sealed partial class ShellViewModel : ObservableObject
     public ShellViewModel(IUnlockedSession session, Action lockAction, ImportCentreViewModel? importCentre = null)
     {
         _lock = lockAction;
+        importCentre ??= new ImportCentreViewModel(isDemo: false, picker: null, session.History);
+        var bank = new HistorySectionViewModel("Account Overview", Core.Import.DatasetKind.Bank, session.History);
+        var costs = new HistorySectionViewModel("Costs", Core.Import.DatasetKind.Costs, session.History);
+        importCentre.HistoryChanged += (_, _) => { bank.Refresh(); costs.Refresh(); };
         Sections =
         [
             new PlaceholderSectionViewModel("Financial Overview", "KPI cards, charts and alerts.", 6),
-            new PlaceholderSectionViewModel("Account Overview", "Bank account balances and transactions.", 4),
-            new PlaceholderSectionViewModel("Costs", "Detailed expenses, categories and people.", 4),
+            bank,
+            costs,
             new PlaceholderSectionViewModel("Reconciliation Centre", "Match bank movements to detailed costs.", 5),
             new PlaceholderSectionViewModel("Analytics and Reports", "Custom reports and comparisons.", 7),
             new PlaceholderSectionViewModel("Financial Goals", "Savings targets and progress.", 7),
-            importCentre ?? new ImportCentreViewModel(isDemo: false, picker: null),
+            importCentre,
             new SecuritySectionViewModel(session.GetInfo()),
         ];
         _selectedSection = Sections[0];

@@ -8,6 +8,7 @@
     <StackPanel Margin="0,0,8,24">
       <TextBlock Classes="heading" Text="{Binding Title}"/>
       <TextBlock Classes="secondary" Text="{Binding Intro}" MaxWidth="760" HorizontalAlignment="Left"/>
+      <TextBlock x:Name="HistoryLine" Margin="0,8,0,0" FontWeight="SemiBold" Text="{Binding HistoryLine}" IsVisible="{Binding HasHistoryStore}"/>
 
       <!-- Windows app: choose or drop a real workbook -->
       <Border x:Name="DropZone" IsVisible="{Binding CanUseRealFiles}" Margin="0,16,0,0" Padding="24"
@@ -42,6 +43,32 @@
 
       <TextBlock Classes="secondary" Margin="0,8,0,0" Text="Checking the workbook…" IsVisible="{Binding IsBusy}"/>
       <TextBlock Classes="error" Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+      <Border x:Name="SuccessBox" Margin="0,12,0,0" CornerRadius="6" Padding="14,10" Background="{StaticResource OkBackground}"
+              IsVisible="{Binding SuccessMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <TextBlock FontWeight="SemiBold" Foreground="{StaticResource OkText}" Text="{Binding SuccessMessage}"/>
+      </Border>
+
+      <!-- Changed column names: the user confirms which column is which (remembered for next time) -->
+      <Border Classes="card" Margin="0,16,0,0" Padding="20" IsVisible="{Binding NeedsMapping}">
+        <StackPanel Spacing="10">
+          <TextBlock FontWeight="SemiBold" FontSize="16" Text="Confirm the column mapping"/>
+          <TextBlock Classes="secondary" TextWrapping="Wrap" MaxWidth="760" HorizontalAlignment="Left"
+                     Text="Some expected columns were not found, probably because they were renamed. Choose which column in your workbook holds each one. Your choice is remembered, so next month's workbook is recognised automatically."/>
+          <ItemsControl ItemsSource="{Binding MappingChoices}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:MappingChoiceViewModel">
+                <Grid ColumnDefinitions="360,240" Margin="0,4">
+                  <TextBlock VerticalAlignment="Center" Text="{Binding Prompt}"/>
+                  <ComboBox Grid.Column="1" x:Name="MappingCombo" HorizontalAlignment="Stretch" PlaceholderText="Choose a column…"
+                            ItemsSource="{Binding Candidates}" SelectedItem="{Binding Selected}"/>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Button x:Name="ConfirmMappingButton" Classes="primary" HorizontalAlignment="Left" Command="{Binding ConfirmMappingCommand}"
+                  Content="Confirm mapping and check again"/>
+        </StackPanel>
+      </Border>
 
       <!-- Preview -->
       <StackPanel IsVisible="{Binding HasPreview}" Margin="0,16,0,0">
@@ -53,7 +80,8 @@
           <TextBlock FontWeight="SemiBold" Text="{Binding Verdict}"/>
         </Border>
         <TextBlock Classes="secondary" Margin="0,8,0,0" Text="{Binding FileLine}"/>
-        <TextBlock Classes="secondary" Margin="0,4,0,0" FontStyle="Italic" Text="{Binding NotSavedNotice}"/>
+        <TextBlock Classes="secondary" Margin="0,4,0,0" Text="{Binding FormatLine}"/>
+        <TextBlock Classes="secondary" Margin="0,4,0,0" FontStyle="Italic" Text="{Binding NoStoreNotice}" IsVisible="{Binding !HasHistoryStore}"/>
 
         <Grid ColumnDefinitions="*,24,*" Margin="0,16,0,0">
           <Border Classes="card" Padding="20">
@@ -89,6 +117,37 @@
           </Border>
         </Grid>
 
+        <!-- Records that need a decision -->
+        <StackPanel IsVisible="{Binding HasReviewItems}">
+          <TextBlock Classes="section" Text="Needs your review"/>
+          <TextBlock Classes="secondary" Margin="0,0,0,8" TextWrapping="Wrap" MaxWidth="760" HorizontalAlignment="Left" Text="{Binding ReviewNote}"/>
+          <ItemsControl x:Name="ReviewList" ItemsSource="{Binding ReviewItems}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ReviewItemViewModel">
+                <Border Margin="0,0,0,8" Padding="14,10" CornerRadius="6" Background="{StaticResource CardBackground}"
+                        BorderBrush="{StaticResource BorderBrushLight}" BorderThickness="1">
+                  <StackPanel Spacing="6">
+                    <TextBlock FontWeight="SemiBold" Text="{Binding Title}"/>
+                    <TextBlock TextWrapping="Wrap" Text="{Binding Reason}"/>
+                    <Grid ColumnDefinitions="90,*" RowDefinitions="Auto,Auto">
+                      <TextBlock Classes="secondary" Text="In history"/>
+                      <TextBlock Grid.Column="1" TextWrapping="Wrap" Text="{Binding Stored}"/>
+                      <TextBlock Grid.Row="1" Classes="secondary" Text="In workbook"/>
+                      <TextBlock Grid.Row="1" Grid.Column="1" TextWrapping="Wrap" FontWeight="SemiBold" Text="{Binding Incoming}"/>
+                    </Grid>
+                    <ComboBox x:Name="DecisionCombo" MinWidth="340" ItemsSource="{Binding Options}" SelectedItem="{Binding Selected}"/>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,16,0,0" IsVisible="{Binding HasPlan}">
+          <Button x:Name="ApproveButton" Classes="primary" Command="{Binding ApproveCommand}" Content="{Binding ApproveLabel}"/>
+          <TextBlock Classes="secondary" VerticalAlignment="Center" Text="Everything is saved in one step; you can roll it back later."/>
+        </StackPanel>
+
         <TextBlock Classes="section" Text="Findings"/>
         <TextBlock Classes="secondary" Margin="0,0,0,8" Text="{Binding IssueCountLine}"/>
         <ItemsControl ItemsSource="{Binding Issues}">
@@ -121,7 +180,7 @@
         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
           <StackPanel>
             <Border Background="{StaticResource TableHeader}" Padding="10,6" CornerRadius="4">
-              <Grid ColumnDefinitions="50,100,100,120,120,120,260,70">
+              <Grid ColumnDefinitions="50,100,100,120,120,120,260,110">
                 <TextBlock Classes="headcell" Text="Row"/>
                 <TextBlock Classes="headcell" Grid.Column="1" Text="Date"/>
                 <TextBlock Classes="headcell" Grid.Column="2" Text="Value date"/>
@@ -129,13 +188,13 @@
                 <TextBlock Classes="headcell" Grid.Column="4" Text="Movement" TextAlignment="Right"/>
                 <TextBlock Classes="headcell" Grid.Column="5" Text="After" TextAlignment="Right"/>
                 <TextBlock Classes="headcell" Grid.Column="6" Text="Description"/>
-                <TextBlock Classes="headcell" Grid.Column="7" Text="Status"/>
+                <TextBlock Classes="headcell" Grid.Column="7" Text="Result"/>
               </Grid>
             </Border>
             <ItemsControl ItemsSource="{Binding BankRows}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:BankLine">
-                  <Grid ColumnDefinitions="50,100,100,120,120,120,260,70" Margin="10,4">
+                  <Grid ColumnDefinitions="50,100,100,120,120,120,260,110" Margin="10,4">
                     <TextBlock Classes="cell secondary" Text="{Binding Row}"/>
                     <TextBlock Classes="cell" Grid.Column="1" Text="{Binding Date}"/>
                     <TextBlock Classes="cell" Grid.Column="2" Text="{Binding ValueDate}"/>
@@ -155,7 +214,7 @@
         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
           <StackPanel>
             <Border Background="{StaticResource TableHeader}" Padding="10,6" CornerRadius="4">
-              <Grid ColumnDefinitions="50,100,220,120,140,110,140,70">
+              <Grid ColumnDefinitions="50,100,220,120,140,110,140,110">
                 <TextBlock Classes="headcell" Text="Row"/>
                 <TextBlock Classes="headcell" Grid.Column="1" Text="Date"/>
                 <TextBlock Classes="headcell" Grid.Column="2" Text="Description"/>
@@ -163,13 +222,13 @@
                 <TextBlock Classes="headcell" Grid.Column="4" Text="Categories 2"/>
                 <TextBlock Classes="headcell" Grid.Column="5" Text="Cost" TextAlignment="Right"/>
                 <TextBlock Classes="headcell" Grid.Column="6" Text="People"/>
-                <TextBlock Classes="headcell" Grid.Column="7" Text="Status"/>
+                <TextBlock Classes="headcell" Grid.Column="7" Text="Result"/>
               </Grid>
             </Border>
             <ItemsControl ItemsSource="{Binding CostRows}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:CostLine">
-                  <Grid ColumnDefinitions="50,100,220,120,140,110,140,70" Margin="10,4">
+                  <Grid ColumnDefinitions="50,100,220,120,140,110,140,110" Margin="10,4">
                     <TextBlock Classes="cell secondary" Text="{Binding Row}"/>
                     <TextBlock Classes="cell" Grid.Column="1" Text="{Binding Date}"/>
                     <TextBlock Classes="cell" Grid.Column="2" Text="{Binding Description}"/>
@@ -184,6 +243,38 @@
             </ItemsControl>
           </StackPanel>
         </ScrollViewer>
+      </StackPanel>
+
+      <!-- Import history with rollback -->
+      <StackPanel IsVisible="{Binding HasBatches}">
+        <TextBlock Classes="section" Text="Import history"/>
+        <Border Margin="0,0,0,10" CornerRadius="6" Padding="14,10" Background="{StaticResource WarnBackground}" IsVisible="{Binding HasPendingRollback}">
+          <StackPanel Spacing="8">
+            <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" Text="{Binding PendingRollbackText}"/>
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Button x:Name="ConfirmRollbackButton" Classes="primary" Command="{Binding ConfirmRollbackCommand}" Content="Yes, roll it back"/>
+              <Button Command="{Binding CancelRollbackCommand}" Content="Cancel"/>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+        <ItemsControl x:Name="BatchList" ItemsSource="{Binding Batches}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:BatchLine">
+              <Grid ColumnDefinitions="60,140,*,150,110" Margin="0,3">
+                <TextBlock Classes="cell secondary" VerticalAlignment="Center" Text="{Binding Id, StringFormat='#{0}'}"/>
+                <TextBlock Classes="cell" Grid.Column="1" VerticalAlignment="Center" Text="{Binding When}"/>
+                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                  <TextBlock Classes="cell" Text="{Binding FileName}"/>
+                  <TextBlock Classes="cell secondary" FontSize="12" Text="{Binding Summary}"/>
+                </StackPanel>
+                <TextBlock Classes="cell secondary" Grid.Column="3" VerticalAlignment="Center" Text="{Binding State}"/>
+                <Button Grid.Column="4" Content="Roll back…" IsVisible="{Binding CanRollBack}"
+                        Command="{Binding $parent[ItemsControl].((vm:ImportCentreViewModel)DataContext).AskRollbackCommand}"
+                        CommandParameter="{Binding}"/>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
       </StackPanel>
     </StackPanel>
   </ScrollViewer>
