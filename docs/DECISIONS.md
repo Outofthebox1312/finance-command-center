@@ -88,3 +88,4 @@ Add each new decision at the bottom with a date. Never put real financial data i
 | D62 | Merchant names | Display-only rules: a description containing the pattern shows the merchant name (longest pattern wins). Excel descriptions are not changed. The full deterministic rules engine (D13) comes later. |
 | D63 | Edit log | Edits made in the app (accounts, tags, splits, categories, merchant rules) are recorded in an `edit_log` table inside the encrypted database. |
 | D64 | Deferred from Phase 4 | Internal transfer pairing between accounts → Phase 5 (reconciliation). Manual exchange rates (D4) and allocation between Name 1 / Name 2 (D11) → Phase 6, where totals are calculated. Spending by description / month / person → Phases 6–7. |
+| D65 | Phase 4 confirmed | User tried the Phase 4 demo (version 4) on 2026-12-01: "works, looks good". Phase 5 starts in a fresh session (D20). |

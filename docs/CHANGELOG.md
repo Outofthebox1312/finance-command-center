@@ -18,7 +18,7 @@ All notable changes. Newest first. Each session should read the top entry to pic
 - Windows CI run 46615044828 passed (build, tests, installer `FinanceCommandCenter-Setup-0.5.0.exe`). Online demo republished (version 4).
 
 ### Next (start of the next session)
-- Collect the user's feedback on Phase 4 (online demo), then start **Phase 5**: reconciliation (match bank movements to Costs rows,
+- Phase 4 confirmed by the user (D65). Start **Phase 5** in a fresh session: reconciliation (match bank movements to Costs rows,
   internal transfer pairing between accounts, D64) and data-integrity checks.
 
 ## [0.4.0] Phase 3: history database and monthly importing, 2026-11-30
