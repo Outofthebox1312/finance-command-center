@@ -15,6 +15,7 @@
     <DataTemplate DataType="vm:ImportCentreViewModel"><views:ImportCentreView/></DataTemplate>
     <DataTemplate DataType="vm:CostsSectionViewModel"><views:CostsSectionView/></DataTemplate>
     <DataTemplate DataType="vm:AccountOverviewViewModel"><views:AccountOverviewView/></DataTemplate>
+    <DataTemplate DataType="vm:ReconciliationViewModel"><views:ReconciliationView/></DataTemplate>
   </Application.DataTemplates>
 
   <Application.Resources>

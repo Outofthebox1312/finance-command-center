@@ -78,3 +78,20 @@ Code: `Core/Costs/CostModels.cs` (rules) and `Core/History/HistoryStoreBase.cs` 
 | G3 | **Merchant:** the rule with the longest pattern contained in the description (A8 normalisation, ignoring capitals); without a match, the tidied description. | `CostRules.MerchantFor` |
 | G4 | **Listed total** on the Costs screen = Σ Cost of the listed purchases, per currency (never mixed, D4). | `CostsSectionViewModel.TotalsText` |
 | G5 | **Typed amounts** (split parts) follow A3: `12,50`, `1.234,56`, `1,234.56`; ambiguous `1.234` is refused. | `AmountParser.ParseTyped` |
+
+## H. Reconciliation (Phase 5, SPEC §14)
+
+Code: `Core/Reconciliation/ReconEngine.cs` (`ReconState`, `ReconSuggester`, `ReconReport`, `ReconChecks`) and `ReconModels.cs` (`ReconRules.Validate`).
+Bank sign: Cost < 0 = money out. Costs sign: positive = expense, negative = refund (D7). So a bank row and Costs rows belong together when **−bank Cost = Σ Costs Cost**.
+
+| # | Rule | Code |
+|---|---|---|
+| H1 | **Status:** a row is reconciled when it is in an active, valid decision. Needs review = every Costs row and every bank row with Cost < 0 without a decision. A decision that refers to a row no longer active (rollback) is *broken*: not counted (D72). | `ReconState.Build`, `NeedsReview` |
+| H2 | **Day distance** = min(\|Costs date − Transaction Date\|, \|Costs date − valuedate\|). **One-to-one suggestion:** same currency, `Costs Cost = −bank Cost`, distance ≤ N (default 4). Score = 100 − 8 × distance (+10 if the descriptions share a word of 4+ letters). | `ReconSuggester.Suggest`, `DaysApart` |
+| H3 | **One-to-many suggestion** (only when no one-to-one exists): from the 12 nearest same-sign Costs rows smaller than the payment, the combination of 2–4 rows whose sum is exactly `−bank Cost` with the smallest total distance. Score = 60 − 4 × max distance (−10 if other combinations also add up). | `BestGroup` |
+| H4 | **Transfer pair:** bank rows in two different accounts, same currency, `out.Cost = −in.Cost < 0`, dates ≤ N days apart. Score = 95 − 8 × days (+10 if a description contains "transfer"). | `Suggest` |
+| H5 | **Assignment and confidence:** highest score first; a row is used by one suggestion only. High = one-to-one or transfer, ≤ 2 days, no competing candidate; Low = combinations that are ambiguous or compete; otherwise Medium. Dismissed row sets are skipped. | `Suggest`, `Confidence` |
+| H6 | **View 1, bank movements** (per currency, period by Transaction Date): In = Σ Cost > 0; Out = Σ −Cost for Cost < 0; of which between own accounts = Σ outgoing rows in transfer pairs. | `ReconReport.Build` |
+| H7 | **View 2, detailed costs** = Σ Costs Cost in the period (by Costs date), per currency. | `ReconReport.Build` |
+| H8 | **View 3, confirmed spending** (each amount once, per currency): matched Costs rows (by bank Transaction Date) + **difference = −bank Cost − Σ matched Costs** (D67) + bank-only payments (−Cost) + Costs rows paid outside these accounts (by Costs date) + cash counted as spending (−Cost). Not spending: transfer pairs, own-account transfers, cash whose purchases are in Costs (D66). Categories use split parts when a purchase is split (§G2). Provisional when any row in the period still needs review; the unreviewed counts and amounts are shown separately. | `ReconReport.Build`, `CurrencySummary.ConfirmedSpending` |
+| H9 | **Data checks:** broken decisions; balance warnings per account (§F); matches with a difference; Costs currencies no account uses; identical bank balances twice (likely double entry); identical purchases (may be real). Nothing is changed automatically. | `ReconChecks.Run` |

@@ -49,13 +49,24 @@ It is pure logic: nothing is stored. The Import Centre ViewModel turns the previ
 | `merchant_rules` | Description pattern → merchant name |
 | `edit_log` | Audit trail of edits made in the app |
 
+## Reconciliation (Phase 5)
+- `Core/Reconciliation`: `ReconModels` (decision kinds, `ReconRules.Validate`), `ReconEngine` (`ReconState` = which rows are reconciled,
+  `ReconSuggester` = proposals, `ReconReport` = the three SPEC §14 views, `ReconChecks` = data integrity). Pure logic; FORMULAS.md §H.
+- `IHistoryStore` gained `ListReconMatches`, `AddReconMatches` (one transaction) and `ReverseReconMatch`; rules in `HistoryStoreBase`, both stores pass `ReconStoreContractTests`.
+- `ReconciliationViewModel` + `ReconciliationView` (tabs: Suggestions, To review, Spending summary, Match history, Data checks). The shell refreshes it on every visit and after imports, account and Costs changes.
+
+| Table (schema v4) | Content |
+|---|---|
+| `recon_matches` | Kind, note, from-suggestion flag, created and reversed time (never deleted) |
+| `recon_links` | Bank and Costs row ids per decision |
+
 ## Screen flow
 `MainViewModel` checks `IVault.GetState()`:
 - `NotCreated` → **Setup** → creates key file + database → **Shell**
 - `Ready` → **Unlock** → **Shell**
 - `KeyFileMissing` / `DatabaseMissing` → **Problem** screen (never overwrites data)
 
-**Shell**: Account Overview manages accounts and shows balances and transactions; Costs manages purchases (categories, tags, splits); the Import Centre imports into a chosen account and rolls back.
+**Shell**: Account Overview manages accounts and shows balances and transactions; Costs manages purchases (categories, tags, splits); the Reconciliation Centre links bank payments to Costs rows and shows spending without double counting; the Import Centre imports into a chosen account and rolls back.
 **Shell** → Lock (button or Ctrl+L) closes the database, wipes the key and returns to **Unlock**.
 
 ## Data on disk (`%LOCALAPPDATA%\PersonalFinanceCommandCenter\`)

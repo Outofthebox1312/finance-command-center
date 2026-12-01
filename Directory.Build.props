@@ -5,7 +5,7 @@
     <LangVersion>latest</LangVersion>
     <!-- Avalonia: compiled (type-checked) bindings everywhere. -->
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
-    <Version>0.5.0</Version>
+    <Version>0.6.0</Version>
     <Company>Personal</Company>
     <Product>Personal Finance Command Center</Product>
   </PropertyGroup>

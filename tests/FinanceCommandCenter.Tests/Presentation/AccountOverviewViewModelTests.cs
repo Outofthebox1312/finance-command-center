@@ -54,9 +54,9 @@ public class AccountOverviewViewModelTests
         import.ApproveCommand.Execute(null);
 
         var savings = vm.Accounts.Single(a => a.Name == "Savings");
-        Assert.Equal("€ 6.665,30", savings.Balance); // 5000 + 11 × 150 + interest 0,85 × (3+6+9) = 15,30
+        Assert.Equal("€ 7.065,30", savings.Balance); // 5000 + 7 × 150 + 4 × 250 + interest 0,85 × (3+6+9) = 15,30
         Assert.True(vm.HasGroupTotals);
-        Assert.Contains(vm.GroupTotals, g => g.Group == "Family" && g.Total == "€ 6.665,30");
+        Assert.Contains(vm.GroupTotals, g => g.Group == "Family" && g.Total == "€ 7.065,30");
         Assert.False(savings.CanRemove);             // it has transactions now
 
         vm.SelectedFilter = vm.FilterOptions.Single(f => f.Label == "Savings");

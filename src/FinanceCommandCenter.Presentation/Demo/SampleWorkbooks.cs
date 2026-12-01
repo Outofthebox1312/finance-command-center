@@ -21,7 +21,7 @@ public static class SampleWorkbooks
             "sample-with-problems.xlsx", WithProblems),
         new("empty-costs", "Empty Costs sheet", "Bank rows only; the Costs sheet has just its headers (valid).",
             "sample-empty-costs.xlsx", EmptyCosts),
-        new("savings", "Savings account", "A second account: monthly deposits into a made-up savings account. Add a savings account in Account Overview, choose it above, then import this.",
+        new("savings", "Savings account", "A second account: monthly deposits into a made-up savings account (from August they pair with the current account's transfers). Add a savings account in Account Overview, choose it above, then import this.",
             "sample-savings.xlsx", Savings),
         new("needs-mapping", "Changed headers", "The Costs sheet has a renamed column, so the import must stop and ask.",
             "sample-changed-headers.xlsx", ChangedHeaders),
@@ -78,7 +78,10 @@ public static class SampleWorkbooks
         var moves = new List<BankMove>();
         for (var m = 1; m <= 11; m++)
         {
-            moves.Add(new(new DateOnly(2026, m, 3), 0, 150.00m, "Monthly transfer to savings (sample)"));
+            // From August the deposits are the "Transfer to savings" payments of the sample current account (transfer pairing demo).
+            moves.Add(m < 8
+                ? new(new DateOnly(2026, m, 3), 0, 150.00m, "Monthly transfer to savings (sample)")
+                : new(new DateOnly(2026, m, 27), 0, 250.00m, "Transfer from current account (sample)"));
             if (m % 3 == 0) moves.Add(new(new DateOnly(2026, m, 28), 1, 0.85m * m, "Interest (sample)"));
         }
         WriteBank(wb.AddWorksheet("account overview"), BankHeaders, moves, 5000.00m);
@@ -158,6 +161,7 @@ public static class SampleWorkbooks
                 var amount = -Math.Round((decimal)(rng.NextDouble() * 85 + 6), 2);
                 moves.Add(new(new DateOnly(2026, month, day), rng.Next(0, 3), amount, shops[rng.Next(shops.Length)]));
             }
+            if (month == 9) moves.Add(new(new DateOnly(2026, 9, 20), 0, -40.00m, "Cash withdrawal - Demo ATM"));
             moves.Add(new(new DateOnly(2026, month, 27), 0, -250.00m, "Transfer to savings (sample)"));
         }
         return moves.OrderBy(m => m.Date).ToList();
@@ -187,8 +191,42 @@ public static class SampleWorkbooks
             rows.Add(new(date, it.Desc, it.Cat, it.Cat2, cost, "EUR", n1, n2));
         }
         rows.Add(new(new DateOnly(2026, 9, 18), "Returned shoes (refund)", "Clothing", "Shoes", -39.95m, "EUR", "Sam", ""));
+        rows.AddRange(Receipts());
         rows.Add(new(new DateOnly(2026, 10, 3), "Online course (made-up)", "Education", "Courses", 49.00m, "USD", "Alex", ""));
         return rows.OrderBy(r => r.Date).ToList();
+    }
+
+    /// <summary>
+    /// Costs rows that belong to bank payments (Phase 5 reconciliation demo): per month one receipt with the exact
+    /// amount, one payment split into two receipts, the energy bill, and two purchases paid with withdrawn cash.
+    /// </summary>
+    private static IEnumerable<CostRow> Receipts()
+    {
+        var shopItems = new Dictionary<string, (string Desc, string Cat, string Cat2)>
+        {
+            ["Example Supermarket"] = ("Weekly groceries", "Groceries", "Supermarket"),
+            ["Corner Bakery (sample)"] = ("Bread and pastries", "Groceries", "Bakery"),
+            ["Demo Pharmacy"] = ("Cold medicine", "Health", "Pharmacy"),
+            ["Sample Bookshop"] = ("Paperback novel", "Leisure", "Books"),
+            ["Test Petrol Station"] = ("Fuel", "Transport", "Car"),
+        };
+        var moves = GenerateBankMoves();
+        foreach (var month in moves.GroupBy(m => m.Date.Month))
+        {
+            var shops = month.Where(m => shopItems.ContainsKey(m.Description)).ToList();
+            var one = shops[0];
+            var item = shopItems[one.Description];
+            yield return new(one.Date, item.Desc, item.Cat, item.Cat2, -one.Amount, "EUR", "Alex", "");
+            var two = shops[1];
+            var first = Math.Round(-two.Amount * 0.6m, 2);
+            item = shopItems[two.Description];
+            yield return new(two.Date, item.Desc, item.Cat, item.Cat2, first, "EUR", "Sam", "");
+            yield return new(two.Date, "Cleaning supplies", "Household", "Cleaning", -two.Amount - first, "EUR", "Sam", "");
+            var energy = month.Single(m => m.Description.StartsWith("Energy", StringComparison.Ordinal));
+            yield return new(energy.Date, "Energy bill", "Housing", "Energy", -energy.Amount, "EUR", "Alex", "Sam");
+        }
+        yield return new(new DateOnly(2026, 9, 21), "Market stall (paid in cash)", "Groceries", "Market", 12.50m, "EUR", "Alex", "");
+        yield return new(new DateOnly(2026, 9, 23), "Haircut (paid in cash)", "Personal care", "Hairdresser", 22.00m, "EUR", "Sam", "");
     }
 
     // ---------- writing ----------

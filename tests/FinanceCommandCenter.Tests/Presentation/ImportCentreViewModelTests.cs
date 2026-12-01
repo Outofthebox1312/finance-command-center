@@ -92,15 +92,15 @@ public class ImportCentreViewModelTests
         Assert.True(vm.HasPlan);
         Assert.False(vm.HasReviewItems);
         Assert.StartsWith("Ready to import", vm.Verdict);
-        Assert.Contains(vm.BankSummary, l => l.Label == "New records" && l.Value == "39");
+        Assert.Contains(vm.BankSummary, l => l.Label == "New records" && l.Value == "40");
         Assert.Contains("first import", vm.FormatLine);
         Assert.All(vm.BankRows, r => Assert.Equal("New", r.Status));
-        Assert.StartsWith("Approve import: add 71", vm.ApproveLabel);
+        Assert.StartsWith("Approve import: add 86", vm.ApproveLabel);
         vm.ApproveCommand.Execute(null);
         Assert.Equal(1, changed);
         Assert.Contains("Import #1 saved", vm.SuccessMessage);
         Assert.False(vm.HasPreview);
-        Assert.Equal((39, 32), (store.GetCounts().BankRows, store.GetCounts().CostRows));
+        Assert.Equal((40, 46), (store.GetCounts().BankRows, store.GetCounts().CostRows));
         var first = Assert.Single(vm.Batches);
         Assert.True(first.CanRollBack);
 
@@ -108,7 +108,7 @@ public class ImportCentreViewModelTests
         await vm.LoadSampleCommand.ExecuteAsync("next-month");
         Assert.Contains("same layout as your last import", vm.FormatLine);
         Assert.Contains(vm.BankSummary, l => l.Label == "New records" && l.Value == "13");
-        Assert.Contains(vm.BankSummary, l => l.Label == "Previously imported" && l.Value == "38");
+        Assert.Contains(vm.BankSummary, l => l.Label == "Previously imported" && l.Value == "39");
         Assert.Contains(vm.BankSummary, l => l.Label == "Potential historical changes" && l.Value == "1");
         Assert.Contains(vm.CostsSummary, l => l.Label == "New records" && l.Value == "3");
         Assert.Equal(2, vm.ReviewItems.Count);
@@ -120,7 +120,7 @@ public class ImportCentreViewModelTests
         description.Selected = description.Options.Single(o => o.Value == Core.History.RowDecision.UpdateExisting);
         Assert.Equal("Approve import: add 16, update 2", vm.ApproveLabel);
         vm.ApproveCommand.Execute(null);
-        Assert.Equal((52, 35), (store.GetCounts().BankRows, store.GetCounts().CostRows));
+        Assert.Equal((53, 49), (store.GetCounts().BankRows, store.GetCounts().CostRows));
         Assert.Contains(store.LoadBank(), r => r.Description!.EndsWith("receipt checked"));
 
         // Same workbook again: nothing new.
@@ -135,7 +135,7 @@ public class ImportCentreViewModelTests
         Assert.Contains("#2", vm.PendingRollbackText);
         vm.ConfirmRollbackCommand.Execute(null);
         Assert.Contains("16 row(s) removed, 2 change(s) reversed", vm.SuccessMessage);
-        Assert.Equal((39, 32), (store.GetCounts().BankRows, store.GetCounts().CostRows));
+        Assert.Equal((40, 46), (store.GetCounts().BankRows, store.GetCounts().CostRows));
         Assert.Contains(vm.Batches, b => b.Id == 2 && !b.CanRollBack);
         Assert.DoesNotContain(store.LoadBank(), r => r.Description!.EndsWith("receipt checked"));
     }
@@ -181,11 +181,11 @@ public class ImportCentreViewModelTests
         await import.ChooseFileCommand.ExecuteAsync(null);
         import.ApproveCommand.Execute(null);
         Assert.True(bank.HasRows);
-        Assert.Equal(39, bank.Rows.Count);
+        Assert.Equal(40, bank.Rows.Count);
         Assert.True(DateOnly.ParseExact(bank.Rows[0].Date, "dd-MM-yyyy") >= DateOnly.ParseExact(bank.Rows[^1].Date, "dd-MM-yyyy"));
         Assert.NotEqual("-", bank.Accounts[0].Balance);
-        Assert.Equal(32, costs.Rows.Count);
-        Assert.Contains("32 purchase(s)", costs.CountLine);
+        Assert.Equal(46, costs.Rows.Count);
+        Assert.Contains("46 purchase(s)", costs.CountLine);
     }
 
     [Fact]

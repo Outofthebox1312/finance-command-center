@@ -18,7 +18,7 @@ public class CostsSectionViewModelTests
     public async Task Lists_purchases_newest_first_with_filters_and_totals()
     {
         var (_, vm) = await Setup();
-        Assert.Equal(32, vm.Rows.Count);
+        Assert.Equal(46, vm.Rows.Count);
         Assert.Contains("Total: € ", vm.CountLine);
         Assert.All(vm.Rows, r => Assert.Equal("Excel", r.Status));
         Assert.True(DateOnly.ParseExact(vm.Rows[0].Date, "dd-MM-yyyy") >= DateOnly.ParseExact(vm.Rows[^1].Date, "dd-MM-yyyy"));

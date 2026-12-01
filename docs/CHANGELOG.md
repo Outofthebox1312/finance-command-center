@@ -2,6 +2,27 @@
 
 All notable changes. Newest first. Each session should read the top entry to pick up where the last one stopped.
 
+## [0.6.0] Phase 5: Reconciliation Centre and data integrity, 2026-12-01
+### Added
+- **Reconciliation Centre** (SPEC §14), five tabs:
+  - **Suggestions**: one bank payment = one Costs row (same amount, close dates), one payment = 2–4 Costs rows that add up exactly,
+    and transfers between your own accounts. Each shows why it was suggested and how confident it is. Confirm one, tick several,
+    or "Not a match" (remembered). Nothing is matched automatically (D70).
+  - **To review**: pick a bank payment and tick its Costs rows (live total and difference), or mark it as bank-only expense,
+    transfer to/from an own account, or a cash withdrawal (purchases in Costs, or counted as spending: decided per case, D66);
+    pair transfers by hand; mark Costs rows paid outside these accounts (cash, another card, someone else paid).
+  - **Spending summary** per period: 1 bank movements, 2 detailed costs, 3 confirmed spending (each amount once; the bank amount wins, D67),
+    by category, labelled **provisional** with the unreviewed amounts while anything is left to review (D69).
+  - **Match history** with **Undo** (kept, never deleted, D68). **Data checks**: decisions broken by a rollback (with Undo), balance warnings,
+    match differences, currencies without an account, identical rows.
+- Encrypted database **schema v4** (`recon_matches`, `recon_links`); a Phase 4 database upgrades automatically (tested).
+- Online demo data: receipts that match bank payments, a split payment, a cash withdrawal with cash purchases, savings deposits that pair with transfers (D73).
+- Tests: 255 pass in the cloud (incl. reconciliation engine, contract tests on both stores, ViewModel and real-screen tests).
+
+### Next (start of the next session)
+- After the user's check: **Phase 6**, interactive dashboard and calculations (manual exchange rates D4, Name 1 / Name 2 allocation D11,
+  KPI cards and charts using the confirmed-spending figures from Phase 5).
+
 ## [0.5.0] Phase 4: account management and Costs management, 2026-12-01
 ### Added
 - **Accounts** (Account Overview): add, rename, type, group, currency, default account, remove empty accounts (D53–D55).

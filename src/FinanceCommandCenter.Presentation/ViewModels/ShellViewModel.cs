@@ -16,14 +16,16 @@ public sealed partial class ShellViewModel : ObservableObject
         importCentre ??= new ImportCentreViewModel(isDemo: false, picker: null, session.History);
         var bank = new AccountOverviewViewModel(session.History);
         var costs = new CostsSectionViewModel(session.History);
-        importCentre.HistoryChanged += (_, _) => { bank.Refresh(); costs.Refresh(); };
-        bank.AccountsChanged += (_, _) => importCentre.RefreshAccounts();
+        var recon = new ReconciliationViewModel(session.History);
+        importCentre.HistoryChanged += (_, _) => { bank.Refresh(); costs.Refresh(); recon.Refresh(); };
+        bank.AccountsChanged += (_, _) => { importCentre.RefreshAccounts(); recon.Refresh(); };
+        costs.HistoryChanged += (_, _) => recon.Refresh();
         Sections =
         [
             new PlaceholderSectionViewModel("Financial Overview", "KPI cards, charts and alerts.", 6),
             bank,
             costs,
-            new PlaceholderSectionViewModel("Reconciliation Centre", "Match bank movements to detailed costs.", 5),
+            recon,
             new PlaceholderSectionViewModel("Analytics and Reports", "Custom reports and comparisons.", 7),
             new PlaceholderSectionViewModel("Financial Goals", "Savings targets and progress.", 7),
             importCentre,
@@ -36,6 +38,12 @@ public sealed partial class ShellViewModel : ObservableObject
 
     [ObservableProperty]
     private SectionViewModel _selectedSection;
+
+    // Splits, tags and categories edited elsewhere change the spending summary: show fresh figures on every visit.
+    partial void OnSelectedSectionChanged(SectionViewModel value)
+    {
+        if (value is ReconciliationViewModel recon) recon.Refresh();
+    }
 
     [RelayCommand]
     private void Lock() => _lock();

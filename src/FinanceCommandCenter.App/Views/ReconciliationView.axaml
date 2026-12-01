@@ -1,0 +1,271 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FinanceCommandCenter.Presentation.ViewModels"
+             x:Class="FinanceCommandCenter.App.Views.ReconciliationView"
+             x:DataType="vm:ReconciliationViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.main">
+      <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Margin="0,0,8,8">
+      <TextBlock Classes="heading" Text="{Binding Title}"/>
+      <TextBlock Classes="secondary" Text="{Binding Description}" MaxWidth="820" HorizontalAlignment="Left"/>
+      <WrapPanel Margin="0,14,0,0">
+        <TextBlock Text="Period" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,8,0"/>
+        <ComboBox x:Name="PeriodCombo" MinWidth="200" ItemsSource="{Binding Periods}" SelectedItem="{Binding SelectedPeriod}" Margin="0,0,24,0"/>
+        <TextBlock x:Name="StatusLine" VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding StatusLine}"/>
+      </WrapPanel>
+      <Border x:Name="MessageBox" Margin="0,12,0,0" CornerRadius="6" Padding="14,10" Background="{StaticResource OkBackground}"
+              IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <TextBlock FontWeight="SemiBold" Foreground="{StaticResource OkText}" Text="{Binding Message}"/>
+      </Border>
+      <TextBlock x:Name="ErrorText" Classes="error" Text="{Binding ErrorMessage}"
+                 IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+    </StackPanel>
+
+    <TabControl x:Name="Tabs" Padding="0,8,0,0">
+      <!-- 1. Suggestions -->
+      <TabItem Header="Suggestions" FontSize="15">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,8,8,24">
+            <WrapPanel>
+              <TextBlock Text="Costs date may be up to" VerticalAlignment="Center" Margin="0,0,8,0"/>
+              <ComboBox x:Name="DayWindowCombo" ItemsSource="{Binding DayWindowOptions}" SelectedItem="{Binding DayWindow}" Margin="0,0,8,0"/>
+              <TextBlock Text="days from the bank date." VerticalAlignment="Center"/>
+            </WrapPanel>
+            <TextBlock x:Name="SuggestionLine" Margin="0,12,0,8" FontWeight="SemiBold" Text="{Binding SuggestionSummary}"/>
+            <WrapPanel IsVisible="{Binding HasSuggestions}" Margin="0,0,0,8">
+              <Button x:Name="SelectHighButton" Margin="0,0,8,0" Content="Tick all high-confidence" Command="{Binding SelectHighConfidenceCommand}"/>
+              <Button x:Name="ConfirmSelectedButton" Classes="primary" Content="Confirm ticked suggestions" Command="{Binding ConfirmSelectedSuggestionsCommand}"/>
+            </WrapPanel>
+            <ItemsControl x:Name="SuggestionList" ItemsSource="{Binding Suggestions}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:SuggestionLine">
+                  <Border Classes="card" Padding="14" Margin="0,0,0,10">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                      <CheckBox x:Name="SuggestionCheck" VerticalAlignment="Top" IsChecked="{Binding IsSelected}" ToolTip.Tip="Tick to confirm several at once"/>
+                      <StackPanel Grid.Column="1" Spacing="4" Margin="4,0,12,0">
+                        <WrapPanel>
+                          <TextBlock FontWeight="SemiBold" Text="{Binding Kind}" Margin="0,0,12,0"/>
+                          <Border CornerRadius="4" Padding="6,2" Background="{StaticResource OkBackground}" IsVisible="{Binding IsHigh}">
+                            <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource OkText}" Text="{Binding Confidence}"/>
+                          </Border>
+                          <Border CornerRadius="4" Padding="6,2" Background="{StaticResource WarnBackground}" IsVisible="{Binding !IsHigh}">
+                            <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource WarnText}" Text="{Binding Confidence}"/>
+                          </Border>
+                        </WrapPanel>
+                        <TextBlock FontSize="13" FontFeatures="+tnum" Text="{Binding Rows}"/>
+                        <TextBlock Classes="secondary" FontSize="12" Text="{Binding Reason}"/>
+                      </StackPanel>
+                      <StackPanel Grid.Column="2" Spacing="6">
+                        <Button x:Name="ConfirmSuggestionButton" Classes="primary" Content="Confirm" HorizontalAlignment="Stretch"
+                                Command="{Binding $parent[ItemsControl].((vm:ReconciliationViewModel)DataContext).ConfirmSuggestionCommand}" CommandParameter="{Binding}"/>
+                        <Button Content="Not a match" HorizontalAlignment="Stretch"
+                                Command="{Binding $parent[ItemsControl].((vm:ReconciliationViewModel)DataContext).DismissSuggestionCommand}" CommandParameter="{Binding}"/>
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- 2. Reconcile by hand -->
+      <TabItem Header="To review" FontSize="15">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,8,8,24">
+            <TextBlock Classes="section" Margin="0,4,0,4" Text="Bank payments"/>
+            <TextBlock x:Name="BankLine" Classes="secondary" Text="{Binding BankLine}"/>
+            <ListBox x:Name="BankList" Margin="0,8,0,0" MaxHeight="280" ItemsSource="{Binding BankToReview}" SelectedItem="{Binding SelectedBank}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:BankReviewLine">
+                  <Grid ColumnDefinitions="100,160,120,*">
+                    <TextBlock Classes="cell" Text="{Binding Date}"/>
+                    <TextBlock Classes="cell" Grid.Column="1" Text="{Binding Account}"/>
+                    <TextBlock Classes="cell" Grid.Column="2" FontWeight="SemiBold" TextAlignment="Right" Text="{Binding Amount}"/>
+                    <TextBlock Classes="cell" Grid.Column="3" Margin="12,0,0,0" Text="{Binding Description}"/>
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+
+            <Border x:Name="BankPanel" Classes="card" Padding="18" Margin="0,12,0,0" IsVisible="{Binding HasSelectedBank}">
+              <StackPanel Spacing="6">
+                <TextBlock FontWeight="SemiBold" FontSize="15" Text="{Binding SelectedBankTitle}"/>
+                <TextBlock Classes="label" Margin="0,8,0,0" Text="Match with Costs rows (same currency, up to 31 days apart; same amount first)"/>
+                <TextBox x:Name="CandidateSearch" Width="300" HorizontalAlignment="Left" PlaceholderText="Search description or amount" Text="{Binding CandidateSearch}"/>
+                <ScrollViewer MaxHeight="260" IsVisible="{Binding HasCandidates}">
+                  <ItemsControl x:Name="CandidateList" ItemsSource="{Binding CostCandidates}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:CostCandidateLine">
+                        <Grid ColumnDefinitions="36,100,110,240,*,80" Margin="0,2">
+                          <CheckBox x:Name="CandidateCheck" IsChecked="{Binding IsSelected}"/>
+                          <TextBlock Classes="cell" Grid.Column="1" VerticalAlignment="Center" Text="{Binding Date}"/>
+                          <TextBlock Classes="cell" Grid.Column="2" VerticalAlignment="Center" TextAlignment="Right" FontWeight="SemiBold" Text="{Binding Amount}"/>
+                          <TextBlock Classes="cell" Grid.Column="3" VerticalAlignment="Center" Margin="12,0,12,0" Text="{Binding Description}"/>
+                          <TextBlock Classes="cell secondary" Grid.Column="4" VerticalAlignment="Center" Text="{Binding Category}"/>
+                          <TextBlock Classes="cell secondary" Grid.Column="5" VerticalAlignment="Center" Text="{Binding Distance}"/>
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+                <TextBlock x:Name="CandidateTotal" FontWeight="SemiBold" Text="{Binding CandidateTotalLine}"/>
+                <TextBox x:Name="MatchNote" Width="420" HorizontalAlignment="Left" MaxLength="200" PlaceholderText="Note (optional), for example 'tip included'" Text="{Binding MatchNote}"/>
+                <Button x:Name="MatchButton" Classes="primary" HorizontalAlignment="Left" Content="Match with ticked Costs rows" Command="{Binding MatchSelectedCostsCommand}"/>
+
+                <TextBlock Classes="label" Text="Or decide what this payment is"/>
+                <WrapPanel>
+                  <Button x:Name="BankOnlyButton" Margin="0,0,8,8" Content="Bank-only expense (no Costs detail)" Command="{Binding MarkBankOnlyCommand}"
+                          ToolTip.Tip="The bank amount counts as spending."/>
+                  <Button x:Name="OwnTransferButton" Margin="0,0,8,8" Content="Transfer to/from my own account" Command="{Binding MarkOwnTransferCommand}"
+                          ToolTip.Tip="An own account that is not in this app. Not spending, not income."/>
+                </WrapPanel>
+                <WrapPanel IsVisible="{Binding SelectedBankIsWithdrawal}">
+                  <Button x:Name="CashToCostsButton" Margin="0,0,8,8" Content="Cash withdrawal: purchases are in Costs" Command="{Binding MarkCashToCostsCommand}"
+                          ToolTip.Tip="Not spending itself; the Costs rows you paid with this cash count."/>
+                  <Button x:Name="CashSpentButton" Margin="0,0,8,8" Content="Cash withdrawal: count as spending" Command="{Binding MarkCashSpentCommand}"
+                          ToolTip.Tip="Use this when the cash purchases are not in your Costs sheet."/>
+                </WrapPanel>
+
+                <StackPanel IsVisible="{Binding HasTransferCandidates}">
+                  <TextBlock Classes="label" Text="Possible other side of a transfer between your accounts"/>
+                  <ItemsControl x:Name="TransferList" ItemsSource="{Binding TransferCandidates}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:TransferCandidateLine">
+                        <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                          <TextBlock VerticalAlignment="Center" FontFeatures="+tnum" Text="{Binding Text}"/>
+                          <Button Grid.Column="1" Margin="12,0,0,0" Content="Pair as transfer"
+                                  Command="{Binding $parent[ItemsControl].((vm:ReconciliationViewModel)DataContext).PairTransferCommand}" CommandParameter="{Binding}"/>
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+
+            <TextBlock Classes="section" Text="Costs rows"/>
+            <TextBlock x:Name="CostsLine" Classes="secondary" Text="{Binding CostsLine}"/>
+            <WrapPanel Margin="0,8,0,8">
+              <TextBox x:Name="CostsSearch" Width="300" Margin="0,0,8,0" PlaceholderText="Search description or amount" Text="{Binding CostsSearch}"/>
+              <Button Margin="0,0,8,0" Content="Tick / untick all" Command="{Binding SelectAllCostsCommand}"/>
+              <Button x:Name="IndependentButton" Content="Mark ticked rows as paid outside these accounts" Command="{Binding MarkIndependentCommand}"
+                      ToolTip.Tip="Cash, another card, or someone else paid. These rows count as spending."/>
+            </WrapPanel>
+            <ScrollViewer MaxHeight="360">
+              <ItemsControl x:Name="CostsList" ItemsSource="{Binding CostsToReview}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:CostReviewLine">
+                    <Grid ColumnDefinitions="36,100,110,240,*,120" Margin="0,2">
+                      <CheckBox x:Name="CostCheck" IsChecked="{Binding IsSelected}"/>
+                      <TextBlock Classes="cell" Grid.Column="1" VerticalAlignment="Center" Text="{Binding Date}"/>
+                      <TextBlock Classes="cell" Grid.Column="2" VerticalAlignment="Center" TextAlignment="Right" FontWeight="SemiBold" Text="{Binding Amount}"/>
+                      <TextBlock Classes="cell" Grid.Column="3" VerticalAlignment="Center" Margin="12,0,12,0" Text="{Binding Description}"/>
+                      <TextBlock Classes="cell secondary" Grid.Column="4" VerticalAlignment="Center" Text="{Binding Category}"/>
+                      <TextBlock Classes="cell secondary" Grid.Column="5" VerticalAlignment="Center" Text="{Binding People}"/>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- 3. Spending summary -->
+      <TabItem Header="Spending summary" FontSize="15">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,8,8,24">
+            <Border x:Name="ProvisionalBanner" CornerRadius="6" Padding="14,10" Background="{StaticResource WarnBackground}" IsVisible="{Binding IsProvisional}">
+              <TextBlock FontWeight="SemiBold" Foreground="{StaticResource WarnText}" Text="{Binding ProvisionalLine}"/>
+            </Border>
+            <TextBlock Foreground="{StaticResource OkText}" FontWeight="SemiBold" Text="{Binding ProvisionalLine}" IsVisible="{Binding !IsProvisional}"/>
+            <TextBlock Classes="secondary" Margin="0,10,0,8" MaxWidth="820" HorizontalAlignment="Left"
+                       Text="Three separate views, as in your bank and your Costs sheet. Only view 3 combines them, and it never counts a bank payment and its Costs rows twice. Currencies are never added together."/>
+            <ItemsControl x:Name="SummaryList" ItemsSource="{Binding SummaryLines}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ReconSummaryLine">
+                  <Grid ColumnDefinitions="300,240,*" Margin="0,4">
+                    <TextBlock Classes.main="{Binding IsMain}" Text="{Binding Label}"/>
+                    <TextBlock Grid.Column="1" TextAlignment="Right" FontFeatures="+tnum" Classes.main="{Binding IsMain}" Text="{Binding Value}"/>
+                    <TextBlock Grid.Column="2" Classes="secondary" FontSize="12" Margin="24,0,0,0" VerticalAlignment="Center" Text="{Binding Note}"/>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <StackPanel IsVisible="{Binding HasCategories}">
+              <TextBlock Classes="section" Text="Confirmed spending by category"/>
+              <ItemsControl x:Name="CategoryList" ItemsSource="{Binding CategoryLines}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:SpendingCategoryLine">
+                    <Grid ColumnDefinitions="300,240" Margin="0,2">
+                      <TextBlock Classes="cell" Text="{Binding Category}"/>
+                      <TextBlock Classes="cell" Grid.Column="1" TextAlignment="Right" Text="{Binding Amount}"/>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- 4. Match history -->
+      <TabItem Header="Match history" FontSize="15">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,8,8,24">
+            <TextBlock x:Name="HistoryLine" Classes="secondary" Margin="0,0,0,8" Text="{Binding HistoryLine}"/>
+            <ItemsControl x:Name="HistoryList" ItemsSource="{Binding History}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:MatchLine">
+                  <Border Classes="card" Padding="14" Margin="0,0,0,8">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <StackPanel Spacing="4">
+                        <WrapPanel>
+                          <TextBlock FontWeight="SemiBold" Text="{Binding Kind}" Margin="0,0,12,0"/>
+                          <TextBlock Classes="secondary" FontSize="12" VerticalAlignment="Center" Text="{Binding When}" Margin="0,0,12,0"/>
+                          <TextBlock FontSize="12" VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding Status}"/>
+                        </WrapPanel>
+                        <TextBlock FontSize="13" FontFeatures="+tnum" Text="{Binding Rows}"/>
+                      </StackPanel>
+                      <Button Grid.Column="1" VerticalAlignment="Top" Margin="12,0,0,0" Content="Undo" IsVisible="{Binding CanUndo}"
+                              Command="{Binding $parent[ItemsControl].((vm:ReconciliationViewModel)DataContext).UndoCommand}" CommandParameter="{Binding}"/>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- 5. Data checks -->
+      <TabItem Header="Data checks" FontSize="15">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,8,8,24">
+            <TextBlock x:Name="ChecksLine" FontWeight="SemiBold" Margin="0,0,0,8" Text="{Binding ChecksLine}"/>
+            <ItemsControl x:Name="CheckList" ItemsSource="{Binding Checks}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:CheckLine">
+                  <Border Margin="0,0,0,6" Padding="12,8" CornerRadius="6" Background="{StaticResource WarnBackground}">
+                    <Grid ColumnDefinitions="80,*,Auto">
+                      <TextBlock FontWeight="SemiBold" Text="{Binding Severity}"/>
+                      <TextBlock Grid.Column="1" Text="{Binding Text}"/>
+                      <Button Grid.Column="2" Margin="12,0,0,0" Content="Undo match" IsVisible="{Binding CanUndo}"
+                              Command="{Binding $parent[ItemsControl].((vm:ReconciliationViewModel)DataContext).UndoFromCheckCommand}" CommandParameter="{Binding}"/>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</UserControl>

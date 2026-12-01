@@ -150,7 +150,7 @@ public class ScreenTests
         Pump();
         var approve = Find<Button>(window, "ApproveButton");
         Assert.True(approve.IsEffectivelyVisible);
-        Assert.StartsWith("Approve import: add 71", approve.Content as string);
+        Assert.StartsWith("Approve import: add 86", approve.Content as string);
         Screenshot(window, "9-import-first-preview");
         approve.Command!.Execute(null); // same as a click
         Pump();
@@ -175,7 +175,7 @@ public class ScreenTests
 
         shell.SelectedSection = shell.Sections.Single(s => s.Title == "Account Overview");
         Pump();
-        Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Name == "CountLine" && t.Text!.StartsWith("52 transaction(s)"));
+        Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Name == "CountLine" && t.Text!.StartsWith("53 transaction(s)"));
         Screenshot(window, "12-account-overview-history");
         shell.SelectedSection = shell.Sections.Single(s => s.Title == "Costs");
         Pump();
@@ -240,7 +240,7 @@ public class ScreenTests
 
         shell.SelectedSection = accounts;
         Pump();
-        Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Name == "BalanceText" && t.Text == "€ 6.665,30");
+        Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Name == "BalanceText" && t.Text == "€ 7.065,30");
         Screenshot(window, "18-two-accounts");
         window.Close();
     });
@@ -292,6 +292,63 @@ public class ScreenTests
         Find<Button>(window, "SaveSplitButton").Command!.Execute(null);
         Pump();
         Assert.Equal(2, session.History.LoadSplits()[row.Id].Count);
+        window.Close();
+    });
+
+    [Fact]
+    public Task Reconciliation_centre_confirms_matches_on_the_real_screens() => Ui.Run(async () =>
+    {
+        var vault = new DemoVault();
+        using var session = await vault.CreateAsync(Passphrase);
+        var import = new ImportCentreViewModel(isDemo: true, picker: null, session.History);
+        var shell = new ShellViewModel(session, () => { }, import);
+        var window = new Window { Content = new Views.ShellView { DataContext = shell }, Width = 1400, Height = 900 };
+        window.Show();
+        await import.LoadSampleCommand.ExecuteAsync("clean");
+        import.ApproveCommand.Execute(null);
+
+        var recon = Assert.IsType<ReconciliationViewModel>(shell.Sections.Single(s => s.Title == "Reconciliation Centre"));
+        shell.SelectedSection = recon;
+        Pump();
+        Assert.True(Find<ItemsControl>(window, "SuggestionList").IsEffectivelyVisible);
+        Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Name == "StatusLine" && t.Text!.Contains("still to review"));
+        Screenshot(window, "22-recon-suggestions");
+
+        // Confirm one suggestion with its button.
+        var before = recon.Suggestions.Count;
+        window.GetVisualDescendants().OfType<Button>().First(b => b.Name == "ConfirmSuggestionButton").Command!
+            .Execute(recon.Suggestions[0]);
+        Pump();
+        Assert.Equal(before - 1, recon.Suggestions.Count);
+        Assert.True(Find<Border>(window, "MessageBox").IsEffectivelyVisible);
+
+        // Reconcile the cash withdrawal by hand on the "To review" tab.
+        var tabs = Find<TabControl>(window, "Tabs");
+        tabs.SelectedIndex = 1;
+        Pump();
+        recon.SelectedBank = recon.BankToReview.Single(b => b.Description.StartsWith("Cash withdrawal"));
+        Pump();
+        Assert.True(Find<Border>(window, "BankPanel").IsEffectivelyVisible);
+        Assert.True(Find<Button>(window, "CashSpentButton").IsEffectivelyVisible);
+        Screenshot(window, "23-recon-to-review");
+        Find<Button>(window, "CashSpentButton").Command!.Execute(null);
+        Pump();
+        Assert.Equal(2, session.History.ListReconMatches().Count);
+
+        tabs.SelectedIndex = 2;
+        Pump();
+        Assert.True(Find<Border>(window, "ProvisionalBanner").IsEffectivelyVisible);
+        Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "3. Confirmed spending (EUR)" && t.IsEffectivelyVisible);
+        Screenshot(window, "24-recon-summary");
+
+        tabs.SelectedIndex = 3;
+        Pump();
+        Assert.Equal(2, recon.History.Count);
+        Screenshot(window, "25-recon-history");
+        tabs.SelectedIndex = 4;
+        Pump();
+        Assert.True(Find<TextBlock>(window, "ChecksLine").IsEffectivelyVisible);
+        Screenshot(window, "26-recon-checks");
         window.Close();
     });
 
