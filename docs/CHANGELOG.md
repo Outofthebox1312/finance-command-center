@@ -15,6 +15,7 @@ All notable changes. Newest first. Each session should read the top entry to pic
 - Encrypted database **schema v3** (account profiles, categories, tags, splits, merchant rules, edit log); a Phase 3 database upgrades automatically (tested).
 - Online demo: made-up "Savings account" sample workbook to try a second account.
 - Tests: 223 pass in the cloud (213 core/ViewModel + 10 screen tests), including account and Costs contract tests run against both the encrypted store and the demo store.
+- Windows CI run 46615044828 passed (build, tests, installer `FinanceCommandCenter-Setup-0.5.0.exe`). Online demo republished (version 4).
 
 ### Next (start of the next session)
 - Collect the user's feedback on Phase 4 (online demo), then start **Phase 5**: reconciliation (match bank movements to Costs rows,
