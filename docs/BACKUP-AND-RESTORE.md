@@ -47,5 +47,9 @@ If you prefer doing it yourself with Git for Windows: open the unzipped `finance
 Run `installer/FinanceCommandCenter-Setup-<version>.exe` from the zip. Windows SmartScreen warns because the installer is
 unsigned: click "More info", then "Run anyway". Your data folder is never touched by installing or uninstalling.
 
+## Where the backup zips are kept
+Copies are stored in the `backups/` folder of the repository (on the newest session branch), so they can be downloaded from GitHub.
+Also keep a copy outside GitHub (USB stick or personal cloud storage).
+
 ## Making a new backup
 Ask Claude Code: "make a new project backup zip". It repeats the steps in this file and sends you the zip.
