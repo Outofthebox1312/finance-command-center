@@ -1,6 +1,7 @@
 using FinanceCommandCenter.Core.Accounts;
 using FinanceCommandCenter.Core.Costs;
 using FinanceCommandCenter.Core.Import;
+using FinanceCommandCenter.Core.Reconciliation;
 
 namespace FinanceCommandCenter.Core.History;
 
@@ -78,6 +79,14 @@ public interface IHistoryStore
     IReadOnlyList<MerchantRule> ListMerchantRules();
     MerchantRule AddMerchantRule(string pattern, string merchant, DateTimeOffset now);
     void RemoveMerchantRule(long id, DateTimeOffset now);
+
+    // ---- Reconciliation (Phase 5, SPEC §14). Rule violations throw ReconRuleException. ----
+    /// <summary>Every decision ever made, including undone ones (match history), oldest first.</summary>
+    IReadOnlyList<ReconMatch> ListReconMatches();
+    /// <summary>Saves several decisions in ONE transaction (all or nothing). Imported rows are never changed.</summary>
+    IReadOnlyList<ReconMatch> AddReconMatches(IReadOnlyList<ReconRequest> requests, DateTimeOffset now);
+    /// <summary>Undoes a decision: it stays in the match history, marked as undone, and its rows return to "to review".</summary>
+    void ReverseReconMatch(long id, DateTimeOffset now);
 }
 
 /// <summary>The history changed between making the plan and approving it. Analyse the workbook again.</summary>

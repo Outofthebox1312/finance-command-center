@@ -11,7 +11,7 @@ public class SchemaUpgradeTests
     private static readonly DateTimeOffset Now = new(2026, 11, 30, 12, 0, 0, TimeSpan.Zero);
 
     [Fact]
-    public void A_phase_3_database_with_history_upgrades_to_schema_3_and_keeps_every_row()
+    public void A_phase_3_database_with_history_upgrades_to_the_latest_schema_and_keeps_every_row()
     {
         using var dir = new TempDirectory();
         var path = Path.Combine(dir.Path, "t.db");
@@ -33,7 +33,7 @@ public class SchemaUpgradeTests
         }
 
         using var v3 = EncryptedDatabase.Open(path, key, false, Now);
-        Assert.Equal(3, SchemaMigrations.GetUserVersion(v3));
+        Assert.Equal(SchemaMigrations.LatestVersion, SchemaMigrations.GetUserVersion(v3));
         var store = new SqliteHistoryStore(() => v3);
         var main = Assert.Single(store.ListAccounts());
         Assert.True(main.IsDefault);
@@ -41,5 +41,18 @@ public class SchemaUpgradeTests
         // The old row still matches when the same workbook is checked again.
         Assert.Equal(1, Core.Accounts.AccountBalances.Calculate(main, store.LoadBank()).Transactions);
         Assert.Equal(0, store.GetRevision());
+    }
+
+    [Fact]
+    public void A_phase_4_database_upgrades_to_schema_4_with_an_empty_match_history()
+    {
+        using var dir = new TempDirectory();
+        var path = Path.Combine(dir.Path, "t.db");
+        var key = RandomNumberGenerator.GetBytes(32);
+        using (var v3 = EncryptedDatabase.Open(path, key, true, Now, migrateUpTo: 3))
+            Assert.Equal(3, SchemaMigrations.GetUserVersion(v3));
+        using var v4 = EncryptedDatabase.Open(path, key, false, Now);
+        Assert.Equal(4, SchemaMigrations.GetUserVersion(v4));
+        Assert.Empty(new SqliteHistoryStore(() => v4).ListReconMatches());
     }
 }

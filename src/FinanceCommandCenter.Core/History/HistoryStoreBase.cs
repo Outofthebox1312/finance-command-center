@@ -2,6 +2,7 @@ using System.Text.Json;
 using FinanceCommandCenter.Core.Accounts;
 using FinanceCommandCenter.Core.Costs;
 using FinanceCommandCenter.Core.Import;
+using FinanceCommandCenter.Core.Reconciliation;
 
 namespace FinanceCommandCenter.Core.History;
 
@@ -60,6 +61,9 @@ public abstract class HistoryStoreBase : IHistoryStore
     public abstract IReadOnlyList<MerchantRule> ListMerchantRules();
     protected abstract long InsertMerchantRule(string pattern, string merchant, DateTimeOffset now);
     protected abstract void DeleteMerchantRule(long id);
+    public abstract IReadOnlyList<ReconMatch> ListReconMatches();
+    protected abstract long InsertReconMatch(ReconMatch match);
+    protected abstract void WriteReconReversed(long id, DateTimeOffset reversedUtc);
 
     public virtual HistoryCounts GetCounts()
     {
@@ -342,6 +346,44 @@ public abstract class HistoryStoreBase : IHistoryStore
         var rule = ListMerchantRules().FirstOrDefault(r => r.Id == id) ?? throw new CostRuleException("That rule no longer exists.");
         DeleteMerchantRule(id);
         LogEdit("merchant rule", id, "removed", JsonSerializer.Serialize(rule, Json), null, now);
+    });
+
+    // ---- Reconciliation (Phase 5) ----
+    public IReadOnlyList<ReconMatch> AddReconMatches(IReadOnlyList<ReconRequest> requests, DateTimeOffset now)
+    {
+        if (requests.Count == 0) return [];
+        var result = new List<ReconMatch>();
+        InTransaction(() =>
+        {
+            var bank = LoadBank().ToDictionary(b => b.Id);
+            var costs = LoadCosts().ToDictionary(c => c.Id);
+            var state = ReconState.Build(bank.Values, costs.Values, ListReconMatches());
+            // Broken decisions (rows rolled back) still hold their remaining rows until the user undoes them.
+            var takenBank = state.BankDecision.Keys.Concat(state.Broken.SelectMany(m => m.BankIds)).ToHashSet();
+            var takenCosts = state.CostDecision.Keys.Concat(state.Broken.SelectMany(m => m.CostIds)).ToHashSet();
+            foreach (var request in requests)
+            {
+                var clean = ReconRules.Validate(request, bank, costs, takenBank, takenCosts);
+                var match = new ReconMatch(0, clean.Kind, clean.BankIds, clean.CostIds, clean.Note, clean.FromSuggestion, now, null);
+                match = match with { Id = InsertReconMatch(match) };
+                if (match.Kind != ReconKind.Dismissed)
+                {
+                    takenBank.UnionWith(match.BankIds);
+                    takenCosts.UnionWith(match.CostIds);
+                }
+                LogEdit("reconciliation", match.Id, "confirmed", null, JsonSerializer.Serialize(match, Json), now);
+                result.Add(match);
+            }
+        });
+        return result;
+    }
+
+    public void ReverseReconMatch(long id, DateTimeOffset now) => InTransaction(() =>
+    {
+        var match = ListReconMatches().FirstOrDefault(m => m.Id == id) ?? throw new ReconRuleException("That match no longer exists.");
+        if (!match.IsActive) throw new ReconRuleException("This match was already undone.");
+        WriteReconReversed(id, now);
+        LogEdit("reconciliation", id, "undone", JsonSerializer.Serialize(match, Json), null, now);
     });
 
     // ---- Account profiles ----

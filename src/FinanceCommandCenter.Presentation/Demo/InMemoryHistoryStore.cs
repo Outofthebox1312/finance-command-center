@@ -2,6 +2,7 @@ using FinanceCommandCenter.Core.Accounts;
 using FinanceCommandCenter.Core.Costs;
 using FinanceCommandCenter.Core.History;
 using FinanceCommandCenter.Core.Import;
+using FinanceCommandCenter.Core.Reconciliation;
 
 namespace FinanceCommandCenter.Presentation.Demo;
 
@@ -24,14 +25,15 @@ public sealed class InMemoryHistoryStore : HistoryStoreBase
         List<(long CostId, CostSplit Part)> Splits,
         List<(string, string)> Categories,
         List<MerchantRule> Merchants,
+        List<ReconMatch> Recon,
         long Revision,
         long NextId)
     {
         public State Copy() => new([.. Bank], [.. Costs], [.. Batches], [.. Versions], new(Aliases), new(Formats), [.. Accounts],
-            [.. Tags], [.. Splits], [.. Categories], [.. Merchants], Revision, NextId);
+            [.. Tags], [.. Splits], [.. Categories], [.. Merchants], [.. Recon], Revision, NextId);
     }
 
-    private State _s = new([], [], [], [], [], [], [AccountRules.DefaultProfile(1)], [], [], [], [], 0, 2);
+    private State _s = new([], [], [], [], [], [], [AccountRules.DefaultProfile(1)], [], [], [], [], [], 0, 2);
     private bool _inTx;
 
     protected override void InTransaction(Action work)
@@ -164,6 +166,22 @@ public sealed class InMemoryHistoryStore : HistoryStoreBase
     }
 
     protected override void DeleteMerchantRule(long id) => _s.Merchants.RemoveAll(m => m.Id == id);
+
+    public override IReadOnlyList<ReconMatch> ListReconMatches() => _s.Recon.OrderBy(m => m.Id).ToList();
+
+    protected override long InsertReconMatch(ReconMatch match)
+    {
+        var id = NextId();
+        _s.Recon.Add(match with { Id = id, BankIds = [.. match.BankIds.Order()], CostIds = [.. match.CostIds.Order()] });
+        return id;
+    }
+
+    protected override void WriteReconReversed(long id, DateTimeOffset reversedUtc)
+    {
+        var i = _s.Recon.FindIndex(m => m.Id == id && m.IsActive);
+        if (i < 0) throw new InvalidOperationException("Match not found.");
+        _s.Recon[i] = _s.Recon[i] with { ReversedUtc = reversedUtc };
+    }
 
     protected override void SaveFormat(RememberedFormat format, DateTimeOffset now) => _s.Formats[format.Kind] = format;
     public override RememberedFormat? GetRememberedFormat(DatasetKind kind) => _s.Formats.GetValueOrDefault(kind);

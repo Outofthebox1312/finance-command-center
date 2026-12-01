@@ -4,6 +4,7 @@ using FinanceCommandCenter.Core.Accounts;
 using FinanceCommandCenter.Core.Costs;
 using FinanceCommandCenter.Core.History;
 using FinanceCommandCenter.Core.Import;
+using FinanceCommandCenter.Core.Reconciliation;
 using Microsoft.Data.Sqlite;
 
 namespace FinanceCommandCenter.Data.History;
@@ -193,6 +194,38 @@ public sealed class SqliteHistoryStore(Func<SqliteConnection> connection) : Hist
         "INSERT INTO merchant_rules(pattern, merchant, created_utc) VALUES ($p, $m, $u)", ("$p", pattern), ("$m", merchant), ("$u", Utc(now)));
 
     protected override void DeleteMerchantRule(long id) => Exec("DELETE FROM merchant_rules WHERE id = $id;", ("$id", id));
+
+    // ---- reconciliation ----
+    public override IReadOnlyList<ReconMatch> ListReconMatches()
+    {
+        var links = Query("SELECT match_id, dataset, record_id FROM recon_links ORDER BY match_id, dataset, record_id;",
+            r => (Match: r.GetInt64(0), Bank: r.GetString(1) == "bank", Id: r.GetInt64(2))).ToLookup(l => l.Match);
+        return Query("SELECT id, kind, note, from_suggestion, created_utc, reversed_utc FROM recon_matches ORDER BY id;",
+            r => new ReconMatch(r.GetInt64(0), Enum.Parse<ReconKind>(r.GetString(1)), [], [], r.GetString(2), r.GetInt64(3) == 1,
+                Utc(r.GetString(4)), Str(r, 5) is { } rv ? Utc(rv) : null))
+            .Select(m => m with
+            {
+                BankIds = links[m.Id].Where(l => l.Bank).Select(l => l.Id).ToList(),
+                CostIds = links[m.Id].Where(l => !l.Bank).Select(l => l.Id).ToList(),
+            })
+            .ToList();
+    }
+
+    protected override long InsertReconMatch(ReconMatch m)
+    {
+        var id = InsertReturningId("INSERT INTO recon_matches(kind, note, from_suggestion, created_utc) VALUES ($k, $n, $s, $t)",
+            ("$k", m.Kind.ToString()), ("$n", m.Note), ("$s", m.FromSuggestion ? 1 : 0), ("$t", Utc(m.CreatedUtc)));
+        foreach (var (dataset, ids) in new[] { ("bank", m.BankIds), ("costs", m.CostIds) })
+            foreach (var rid in ids)
+                Exec("INSERT INTO recon_links(match_id, dataset, record_id) VALUES ($m, $d, $r);", ("$m", id), ("$d", dataset), ("$r", rid));
+        return id;
+    }
+
+    protected override void WriteReconReversed(long id, DateTimeOffset reversedUtc)
+    {
+        var n = Exec("UPDATE recon_matches SET reversed_utc = $t WHERE id = $id AND reversed_utc IS NULL;", ("$t", Utc(reversedUtc)), ("$id", id));
+        if (n != 1) throw new InvalidOperationException("Match not found.");
+    }
 
     // ---- writes ----
     protected override long InsertBatch(ImportBatchInfo b) => InsertReturningId(

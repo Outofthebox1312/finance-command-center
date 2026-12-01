@@ -164,6 +164,25 @@ internal static class SchemaMigrations
                 changed_utc TEXT NOT NULL
             ) STRICT;
             """),
+        // Phase 5: reconciliation decisions (SPEC §14). Imported rows are never changed; a decision is undone
+        // by setting reversed_utc, so the match history is complete.
+        (4, """
+            CREATE TABLE recon_matches (
+                id              INTEGER PRIMARY KEY AUTOINCREMENT,
+                kind            TEXT NOT NULL,
+                note            TEXT NOT NULL,
+                from_suggestion INTEGER NOT NULL CHECK (from_suggestion IN (0, 1)),
+                created_utc     TEXT NOT NULL,
+                reversed_utc    TEXT
+            ) STRICT;
+            CREATE TABLE recon_links (
+                match_id  INTEGER NOT NULL REFERENCES recon_matches(id),
+                dataset   TEXT NOT NULL CHECK (dataset IN ('bank', 'costs')),
+                record_id INTEGER NOT NULL,
+                PRIMARY KEY (match_id, dataset, record_id)
+            ) STRICT;
+            CREATE INDEX recon_links_record ON recon_links(dataset, record_id);
+            """),
     ];
 
     public static int LatestVersion => Steps[^1].Version;
