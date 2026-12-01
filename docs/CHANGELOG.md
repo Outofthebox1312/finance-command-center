@@ -2,6 +2,10 @@
 
 All notable changes. Newest first. Each session should read the top entry to pick up where the last one stopped.
 
+## [0.6.1] Project backup, 2026-12-01
+### Added
+- `docs/BACKUP-AND-RESTORE.md`: what the project backup zip contains and how to restore from it (user request). The zip itself is not stored in the repository.
+
 ## [0.6.0] Phase 5: Reconciliation Centre and data integrity, 2026-12-01
 ### Added
 - **Reconciliation Centre** (SPEC §14), five tabs:
