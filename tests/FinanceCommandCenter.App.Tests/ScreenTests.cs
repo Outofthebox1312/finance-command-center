@@ -246,6 +246,56 @@ public class ScreenTests
     });
 
     [Fact]
+    public Task Costs_bulk_edit_tags_and_split_on_the_real_screens() => Ui.Run(async () =>
+    {
+        var vault = new DemoVault();
+        using var session = await vault.CreateAsync(Passphrase);
+        var import = new ImportCentreViewModel(isDemo: true, picker: null, session.History);
+        var shell = new ShellViewModel(session, () => { }, import);
+        var window = new Window { Content = new Views.ShellView { DataContext = shell }, Width = 1400, Height = 900 };
+        window.Show();
+        await import.LoadSampleCommand.ExecuteAsync("clean");
+        import.ApproveCommand.Execute(null);
+
+        var costs = Assert.IsType<CostsSectionViewModel>(shell.Sections.Single(s => s.Title == "Costs"));
+        shell.SelectedSection = costs;
+        Pump();
+        Screenshot(window, "19-costs");
+
+        // Tick two rows: the bulk bar appears.
+        var checks = window.GetVisualDescendants().OfType<CheckBox>().Where(c => c.Name == "RowCheck").Take(2).ToList();
+        foreach (var c in checks) c.IsChecked = true;
+        Pump();
+        Assert.True(Find<Border>(window, "BulkBar").IsEffectivelyVisible);
+        Find<AutoCompleteBox>(window, "BulkCategoryInput").Text = "Party supplies";
+        Find<AutoCompleteBox>(window, "BulkTagInput").Text = "Birthday";
+        Pump();
+        Screenshot(window, "20-costs-bulk");
+        Find<Button>(window, "BulkCategoryButton").Command!.Execute(null);
+        Find<Button>(window, "BulkAddTagButton").Command!.Execute(null);
+        Pump();
+        Assert.Equal(2, session.History.LoadCosts().Count(c => c.EffectiveCategory == "Party supplies"));
+        Assert.Equal(2, session.History.LoadTags().Count);
+
+        // Open a purchase and split it.
+        var row = costs.Rows.First(r => r.Record.Cost > 10m);
+        costs.OpenPurchaseCommand.Execute(row);
+        Pump();
+        Assert.True(Find<Border>(window, "PurchaseEditor").IsEffectivelyVisible);
+        Find<Button>(window, "StartSplitButton").Command!.Execute(null);
+        costs.SplitParts[0].Amount = "5,00";
+        costs.SplitParts[1].Amount = Core.Formatting.DutchFormat.Money(row.Record.Cost - 5m).Replace("€ ", "");
+        costs.SplitParts[1].Category = "Household";
+        Pump();
+        Assert.True(Find<TextBlock>(window, "SplitRemainder").IsEffectivelyVisible);
+        Screenshot(window, "21-costs-split");
+        Find<Button>(window, "SaveSplitButton").Command!.Execute(null);
+        Pump();
+        Assert.Equal(2, session.History.LoadSplits()[row.Id].Count);
+        window.Close();
+    });
+
+    [Fact]
     public Task Demo_mode_shows_the_made_up_data_banner() => Ui.Run(() =>
     {
         using var main = new MainViewModel(new DemoVault(), isDemo: true);

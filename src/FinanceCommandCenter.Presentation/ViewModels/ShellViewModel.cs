@@ -15,7 +15,7 @@ public sealed partial class ShellViewModel : ObservableObject
         _lock = lockAction;
         importCentre ??= new ImportCentreViewModel(isDemo: false, picker: null, session.History);
         var bank = new AccountOverviewViewModel(session.History);
-        var costs = new HistorySectionViewModel("Costs", Core.Import.DatasetKind.Costs, session.History);
+        var costs = new CostsSectionViewModel(session.History);
         importCentre.HistoryChanged += (_, _) => { bank.Refresh(); costs.Refresh(); };
         bank.AccountsChanged += (_, _) => importCentre.RefreshAccounts();
         Sections =

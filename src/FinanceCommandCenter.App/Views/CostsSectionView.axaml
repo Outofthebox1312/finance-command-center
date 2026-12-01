@@ -1,0 +1,222 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FinanceCommandCenter.Presentation.ViewModels"
+             x:Class="FinanceCommandCenter.App.Views.CostsSectionView"
+             x:DataType="vm:CostsSectionViewModel">
+  <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="0,0,8,24">
+      <TextBlock Classes="heading" Text="{Binding Title}"/>
+      <TextBlock Classes="secondary" Text="{Binding Description}" MaxWidth="760" HorizontalAlignment="Left"/>
+
+      <Border x:Name="MessageBox" Margin="0,12,0,0" CornerRadius="6" Padding="14,10" Background="{StaticResource OkBackground}"
+              IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <TextBlock FontWeight="SemiBold" Foreground="{StaticResource OkText}" Text="{Binding Message}"/>
+      </Border>
+      <TextBlock x:Name="ErrorText" Classes="error" Text="{Binding ErrorMessage}"
+                 IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+
+      <!-- Filters -->
+      <WrapPanel Margin="0,16,0,0">
+        <StackPanel Margin="0,0,12,8">
+          <TextBlock Classes="secondary" FontSize="12" Text="Search"/>
+          <TextBox x:Name="CostsSearch" Width="240" PlaceholderText="Description, merchant or amount" Text="{Binding SearchText}"/>
+        </StackPanel>
+        <StackPanel Margin="0,0,12,8">
+          <TextBlock Classes="secondary" FontSize="12" Text="Category"/>
+          <ComboBox x:Name="CategoryFilter" MinWidth="170" ItemsSource="{Binding CategoryFilterOptions}" SelectedItem="{Binding CategoryFilter}"/>
+        </StackPanel>
+        <StackPanel Margin="0,0,12,8">
+          <TextBlock Classes="secondary" FontSize="12" Text="Tag"/>
+          <ComboBox x:Name="TagFilter" MinWidth="150" ItemsSource="{Binding TagFilterOptions}" SelectedItem="{Binding TagFilter}"/>
+        </StackPanel>
+        <StackPanel Margin="0,0,12,8">
+          <TextBlock Classes="secondary" FontSize="12" Text="Person (Name 1 / Name 2)"/>
+          <ComboBox x:Name="PersonFilter" MinWidth="150" ItemsSource="{Binding PersonFilterOptions}" SelectedItem="{Binding PersonFilter}"/>
+        </StackPanel>
+      </WrapPanel>
+      <TextBlock x:Name="CountLine" Margin="0,4,0,8" FontWeight="SemiBold" Text="{Binding CountLine}"/>
+
+      <!-- Bulk edit -->
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,8" IsVisible="{Binding HasRows}">
+        <Button x:Name="SelectAllButton" Content="Select all shown" Command="{Binding SelectAllShownCommand}"/>
+        <Button Content="Clear selection" Command="{Binding ClearSelectionCommand}" IsVisible="{Binding HasSelection}"/>
+      </StackPanel>
+      <Border x:Name="BulkBar" Classes="card" Padding="16" Margin="0,0,0,12" IsVisible="{Binding HasSelection}">
+        <StackPanel Spacing="10">
+          <TextBlock FontWeight="SemiBold" Text="{Binding SelectionLine}"/>
+          <WrapPanel>
+            <AutoCompleteBox x:Name="BulkCategoryInput" Width="180" Margin="0,0,8,6" FilterMode="Contains" PlaceholderText="Category"
+                             ItemsSource="{Binding CategoryNames}" Text="{Binding BulkCategory}"/>
+            <AutoCompleteBox x:Name="BulkCategories2Input" Width="180" Margin="0,0,8,6" FilterMode="Contains" PlaceholderText="Categories 2 (optional)"
+                             ItemsSource="{Binding SubcategoryNames}" Text="{Binding BulkCategories2}"/>
+            <Button x:Name="BulkCategoryButton" Classes="primary" Margin="0,0,8,6" Content="Set category" Command="{Binding ApplyBulkCategoryCommand}"/>
+            <Button Margin="0,0,8,6" Content="Use Excel category" Command="{Binding ResetSelectedCategoriesCommand}"/>
+          </WrapPanel>
+          <WrapPanel>
+            <AutoCompleteBox x:Name="BulkTagInput" Width="180" Margin="0,0,8,6" FilterMode="Contains" PlaceholderText="Tag"
+                             ItemsSource="{Binding TagNames}" Text="{Binding BulkTag}"/>
+            <Button x:Name="BulkAddTagButton" Margin="0,0,8,6" Content="Add tag" Command="{Binding AddTagToSelectedCommand}"/>
+            <Button Margin="0,0,8,6" Content="Remove tag" Command="{Binding RemoveTagFromSelectedCommand}"/>
+          </WrapPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- One purchase opened -->
+      <Border x:Name="PurchaseEditor" Classes="card" Padding="20" Margin="0,0,0,12" IsVisible="{Binding HasOpenRow}">
+        <StackPanel Spacing="6">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock FontWeight="SemiBold" FontSize="16" Text="{Binding OpenTitle}"/>
+            <Button Grid.Column="1" Content="Close" Command="{Binding ClosePurchaseCommand}"/>
+          </Grid>
+          <TextBlock Classes="secondary" Text="{Binding OpenExcelLine}"/>
+          <TextBlock x:Name="OpenErrorText" Classes="error" Text="{Binding OpenError}"
+                     IsVisible="{Binding OpenError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+
+          <TextBlock Classes="label" Text="Category"/>
+          <WrapPanel>
+            <AutoCompleteBox x:Name="EditCategoryInput" Width="200" Margin="0,0,8,6" FilterMode="Contains" PlaceholderText="Category"
+                             ItemsSource="{Binding CategoryNames}" Text="{Binding EditCategory}"/>
+            <AutoCompleteBox x:Name="EditCategories2Input" Width="200" Margin="0,0,8,6" FilterMode="Contains" PlaceholderText="Categories 2"
+                             ItemsSource="{Binding SubcategoryNames}" Text="{Binding EditCategories2}"/>
+            <Button x:Name="SaveCategoryButton" Classes="primary" Margin="0,0,8,6" Content="Save category" Command="{Binding SaveCategoryCommand}"/>
+            <Button Margin="0,0,8,6" Content="Use Excel category" Command="{Binding UseExcelCategoryCommand}"/>
+          </WrapPanel>
+
+          <TextBlock Classes="label" Text="Tags"/>
+          <ItemsControl ItemsSource="{Binding OpenTags}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <Border Margin="0,0,6,6" Padding="10,2,4,2" CornerRadius="12" Background="{StaticResource TableHeader}">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <TextBlock VerticalAlignment="Center" Text="{Binding}"/>
+                    <Button Padding="6,0" Background="Transparent" Content="×" ToolTip.Tip="Remove tag"
+                            Command="{Binding $parent[ItemsControl].((vm:CostsSectionViewModel)DataContext).RemoveTagFromOpenCommand}" CommandParameter="{Binding}"/>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <AutoCompleteBox x:Name="NewTagInput" Width="200" FilterMode="Contains" PlaceholderText="New tag"
+                             ItemsSource="{Binding TagNames}" Text="{Binding NewTag}"/>
+            <Button x:Name="AddTagButton" Content="Add tag" Command="{Binding AddTagToOpenCommand}"/>
+          </StackPanel>
+
+          <TextBlock Classes="label" Text="Split over several categories"/>
+          <TextBlock Classes="secondary" FontSize="12" MaxWidth="760" HorizontalAlignment="Left"
+                     Text="Divide this purchase into parts, for example groceries and household items on one receipt. The parts must add up exactly to the purchase."/>
+          <Button x:Name="StartSplitButton" HorizontalAlignment="Left" Content="Split this purchase" Command="{Binding StartSplitCommand}" IsVisible="{Binding !HasSplitParts}"/>
+          <StackPanel IsVisible="{Binding HasSplitParts}" Spacing="6">
+            <ItemsControl x:Name="SplitPartsList" ItemsSource="{Binding SplitParts}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:SplitPartViewModel">
+                  <WrapPanel Margin="0,0,0,4">
+                    <TextBox Width="110" Margin="0,0,8,0" PlaceholderText="Amount" Text="{Binding Amount}"/>
+                    <AutoCompleteBox Width="170" Margin="0,0,8,0" FilterMode="Contains" PlaceholderText="Category"
+                                     ItemsSource="{Binding $parent[ItemsControl].((vm:CostsSectionViewModel)DataContext).CategoryNames}" Text="{Binding Category}"/>
+                    <AutoCompleteBox Width="170" Margin="0,0,8,0" FilterMode="Contains" PlaceholderText="Categories 2"
+                                     ItemsSource="{Binding $parent[ItemsControl].((vm:CostsSectionViewModel)DataContext).SubcategoryNames}" Text="{Binding Categories2}"/>
+                    <TextBox Width="160" Margin="0,0,8,0" PlaceholderText="Note (optional)" Text="{Binding Note}"/>
+                    <Button Content="Remove" Command="{Binding $parent[ItemsControl].((vm:CostsSectionViewModel)DataContext).RemoveSplitPartCommand}" CommandParameter="{Binding}"/>
+                  </WrapPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock x:Name="SplitRemainder" FontWeight="SemiBold" Foreground="{StaticResource OkText}" Text="{Binding SplitRemainder}" IsVisible="{Binding SplitAddsUp}"/>
+            <TextBlock FontWeight="SemiBold" Foreground="{StaticResource WarnText}" Text="{Binding SplitRemainder}" IsVisible="{Binding !SplitAddsUp}"/>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Content="+ Add part" Command="{Binding AddSplitPartCommand}"/>
+              <Button x:Name="SaveSplitButton" Classes="primary" Content="Save split" Command="{Binding SaveSplitCommand}"/>
+              <Button Content="Remove split" Command="{Binding RemoveSplitCommand}"/>
+            </StackPanel>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- Purchases -->
+      <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+        <StackPanel IsVisible="{Binding HasRows}">
+          <Border Background="{StaticResource TableHeader}" Padding="10,6" CornerRadius="4">
+            <Grid ColumnDefinitions="32,64,104,170,130,110,110,95,100,100,70">
+              <TextBlock Classes="headcell" Grid.Column="2" Text="Date"/>
+              <TextBlock Classes="headcell" Grid.Column="3" Text="Description"/>
+              <TextBlock Classes="headcell" Grid.Column="4" Text="Merchant"/>
+              <TextBlock Classes="headcell" Grid.Column="5" Text="Category"/>
+              <TextBlock Classes="headcell" Grid.Column="6" Text="Categories 2"/>
+              <TextBlock Classes="headcell" Grid.Column="7" Text="Cost" TextAlignment="Right"/>
+              <TextBlock Classes="headcell" Grid.Column="8" Text="People" Margin="12,0,0,0"/>
+              <TextBlock Classes="headcell" Grid.Column="9" Text="Tags"/>
+              <TextBlock Classes="headcell" Grid.Column="10" Text="Source"/>
+            </Grid>
+          </Border>
+          <ItemsControl x:Name="CostRows" ItemsSource="{Binding Rows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:CostRowViewModel">
+                <Grid ColumnDefinitions="32,64,104,170,130,110,110,95,100,100,70" Margin="10,2">
+                  <CheckBox x:Name="RowCheck" IsChecked="{Binding IsSelected}" ToolTip.Tip="Select for bulk edit"/>
+                  <TextBlock Classes="cell" Grid.Column="2" VerticalAlignment="Center" Text="{Binding Date}"/>
+                  <TextBlock Classes="cell" Grid.Column="3" VerticalAlignment="Center" Text="{Binding Description}"/>
+                  <TextBlock Classes="cell secondary" Grid.Column="4" VerticalAlignment="Center" Text="{Binding Merchant}"/>
+                  <TextBlock Classes="cell" Grid.Column="5" VerticalAlignment="Center" Text="{Binding Category}"/>
+                  <TextBlock Classes="cell" Grid.Column="6" VerticalAlignment="Center" Text="{Binding Categories2}"/>
+                  <TextBlock Classes="cell" Grid.Column="7" VerticalAlignment="Center" Text="{Binding Cost}" TextAlignment="Right" FontWeight="SemiBold"/>
+                  <TextBlock Classes="cell" Grid.Column="8" VerticalAlignment="Center" Text="{Binding People}" Margin="12,0,12,0"/>
+                  <TextBlock Classes="cell" Grid.Column="9" VerticalAlignment="Center" Text="{Binding Tags}"/>
+                  <TextBlock Classes="cell secondary" Grid.Column="10" VerticalAlignment="Center" Text="{Binding Status}"/>
+                  <Button Grid.Column="1" Padding="8,2" Content="Open" ToolTip.Tip="Edit category, tags and split"
+                          Command="{Binding $parent[ItemsControl].((vm:CostsSectionViewModel)DataContext).OpenPurchaseCommand}" CommandParameter="{Binding}"/>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- Categories -->
+      <TextBlock Classes="section" Text="Categories"/>
+      <TextBlock Classes="secondary" Margin="0,0,0,8" MaxWidth="760" HorizontalAlignment="Left"
+                 Text="Categories come from your Costs sheet and your corrections. Create a new one here to use it in corrections and splits."/>
+      <ItemsControl x:Name="CategoryList" ItemsSource="{Binding Categories}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:CategoryLine">
+            <Grid ColumnDefinitions="180,180,130,*" Margin="0,2">
+              <TextBlock FontWeight="SemiBold" Text="{Binding Category}"/>
+              <TextBlock Grid.Column="1" Text="{Binding Categories2}"/>
+              <TextBlock Grid.Column="2" Classes="secondary" Text="{Binding Uses}"/>
+              <TextBlock Grid.Column="3" Classes="secondary" FontSize="12" Text="{Binding Source}"/>
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+        <TextBox x:Name="NewCategoryInput" Width="180" PlaceholderText="New category" Text="{Binding NewCategory}"/>
+        <TextBox Width="180" PlaceholderText="Categories 2 (optional)" Text="{Binding NewCategories2}"/>
+        <Button x:Name="CreateCategoryButton" Content="Create category" Command="{Binding CreateCategoryCommand}"/>
+      </StackPanel>
+
+      <!-- Merchant names -->
+      <TextBlock Classes="section" Text="Merchant names"/>
+      <TextBlock Classes="secondary" Margin="0,0,0,8" MaxWidth="760" HorizontalAlignment="Left"
+                 Text="Tidy up descriptions: every description that contains the text is shown with the merchant name. Your Excel descriptions are not changed."/>
+      <ItemsControl ItemsSource="{Binding MerchantRules}" IsVisible="{Binding HasMerchantRules}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:MerchantRuleLine">
+            <Grid ColumnDefinitions="200,200,130,Auto" Margin="0,2">
+              <TextBlock Text="{Binding Pattern, StringFormat='contains \&quot;{0}\&quot;'}"/>
+              <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="{Binding Merchant}"/>
+              <TextBlock Grid.Column="2" Classes="secondary" Text="{Binding Uses}"/>
+              <Button Grid.Column="3" Padding="8,2" Content="Remove"
+                      Command="{Binding $parent[ItemsControl].((vm:CostsSectionViewModel)DataContext).RemoveMerchantRuleCommand}" CommandParameter="{Binding}"/>
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+        <TextBox x:Name="NewPatternInput" Width="200" PlaceholderText="Description contains…" Text="{Binding NewPattern}"/>
+        <TextBox x:Name="NewMerchantInput" Width="200" PlaceholderText="Merchant name" Text="{Binding NewMerchant}"/>
+        <Button x:Name="AddMerchantButton" Content="Add merchant rule" Command="{Binding AddMerchantRuleCommand}"/>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

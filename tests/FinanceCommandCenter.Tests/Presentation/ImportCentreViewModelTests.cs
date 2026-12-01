@@ -175,7 +175,7 @@ public class ImportCentreViewModelTests
         var import = new ImportCentreViewModel(isDemo: false, picker: new FakePicker(new PickedFile("2026-10.xlsx", SampleWorkbooks.Clean())), session.History);
         var shell = new ShellViewModel(session, () => { }, import);
         var bank = Assert.IsType<AccountOverviewViewModel>(shell.Sections.Single(s => s.Title == "Account Overview"));
-        var costs = Assert.IsType<HistorySectionViewModel>(shell.Sections.Single(s => s.Title == "Costs"));
+        var costs = Assert.IsType<CostsSectionViewModel>(shell.Sections.Single(s => s.Title == "Costs"));
         Assert.False(bank.HasRows);
 
         await import.ChooseFileCommand.ExecuteAsync(null);
@@ -184,7 +184,7 @@ public class ImportCentreViewModelTests
         Assert.Equal(39, bank.Rows.Count);
         Assert.True(DateOnly.ParseExact(bank.Rows[0].Date, "dd-MM-yyyy") >= DateOnly.ParseExact(bank.Rows[^1].Date, "dd-MM-yyyy"));
         Assert.NotEqual("-", bank.Accounts[0].Balance);
-        Assert.Equal(32, costs.CostRows.Count);
+        Assert.Equal(32, costs.Rows.Count);
         Assert.Contains("32 purchase(s)", costs.CountLine);
     }
 
