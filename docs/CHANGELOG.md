@@ -18,6 +18,8 @@ All notable changes. Newest first. Each session should read the top entry to pic
 - Encrypted database **schema v4** (`recon_matches`, `recon_links`); a Phase 4 database upgrades automatically (tested).
 - Online demo data: receipts that match bank payments, a split payment, a cash withdrawal with cash purchases, savings deposits that pair with transfers (D73).
 - Tests: 255 pass in the cloud (incl. reconciliation engine, contract tests on both stores, ViewModel and real-screen tests).
+- Windows CI run 46624243412 passed (build, tests, installer `FinanceCommandCenter-Setup-0.6.0.exe`). Online demo republished (version 5).
+- The Windows workflow now also runs on `ccr-…` session branches (D74). This session's branch: `ccr-c3d4596c-wssl75`.
 
 ### Next (start of the next session)
 - After the user's check: **Phase 6**, interactive dashboard and calculations (manual exchange rates D4, Name 1 / Name 2 allocation D11,

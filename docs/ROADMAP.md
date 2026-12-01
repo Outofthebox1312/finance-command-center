@@ -9,7 +9,7 @@ Phases follow SPEC §24. Status reflects tested work only.
 | 2 | Exact Excel schema recognition and import engine | **Done** (tests pass; see CHANGELOG 0.3.0) |
 | 3 | Historical database and monthly incremental importing (first usable milestone, D2) | **Done** in the cloud (tests pass; see CHANGELOG 0.4.0). Windows CI run 46511104410 passed; confirmed by the user (D52) |
 | 4 | Account management and Costs management | **Done** (tests pass; Windows CI 46615044828 passed; confirmed by the user, D65) |
-| 5 | Reconciliation and data integrity (incl. internal transfer pairing, D64) | **Done** in the cloud (tests pass; see CHANGELOG 0.6.0). Waiting for Windows CI and the user's check |
+| 5 | Reconciliation and data integrity (incl. internal transfer pairing, D64) | **Done** (tests pass; Windows CI 46624243412 passed; see CHANGELOG 0.6.0). Waiting for the user's check |
 | 6 | Interactive dashboard and calculations | Next |
 | 7 | Analytics, reports and goals | Planned |
 | 8 | Backups (must include `vault.key.json`), exports, security validation | Planned |
