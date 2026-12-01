@@ -100,3 +100,4 @@ Add each new decision at the bottom with a date. Never put real financial data i
 | D71 | Foreign-currency Costs rows | Cannot be matched to a bank payment in another currency until exchange rates exist (Phase 6). They can be marked "paid outside these accounts" or left to review; the data checks explain this. |
 | D72 | Rollback and decisions | Rolling back an import does not delete decisions. A decision that refers to a removed row is "not counted" (listed in Data checks with an Undo button); its other rows stay reserved until the user undoes it. |
 | D73 | Demo data | The sample workbooks now contain receipts that match bank payments, a payment split over two receipts, a cash withdrawal with two cash purchases, and savings deposits that pair with the current account's transfers. |
+| D74 | CI on session branches (extends D32) | Cloud sessions may also use `ccr-…` branch names, so the Windows workflow runs on `ccr-**` branches too. |
