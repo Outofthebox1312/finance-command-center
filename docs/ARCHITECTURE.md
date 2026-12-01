@@ -32,13 +32,30 @@ It is pure logic: nothing is stored. The Import Centre ViewModel turns the previ
 | `record_versions` | Full row before/after every change (imports, rollbacks, app corrections) |
 | `header_aliases` / `import_formats` | Confirmed renamed columns; last approved layout per sheet |
 
+## Accounts and Costs management (Phase 4)
+- `Core/Accounts`: `AccountProfile` (stable `Key` stored with bank rows, editable name, currency, type, group, default), `AccountRules`
+  (validation), `AccountBalances` (FORMULAS.md §F: same-day order, discrepancies, latest reliable balance, group totals).
+- `Core/Costs`: `CostSplit`, `MerchantRule`, `CategoryInfo`, `CostRules` (FORMULAS.md §G).
+- `IHistoryStore` gained account, category-correction (bulk), tag, split, category and merchant-rule operations. The rules live
+  once in `HistoryStoreBase`; both stores pass the same contract tests (`tests/.../Accounts`, `tests/.../Costs`).
+- ViewModels: `AccountOverviewViewModel` and `CostsSectionViewModel` (replace the Phase 3 `HistorySectionViewModel`); the Import
+  Centre's `SelectedAccount` decides which account the bank sheet is imported into.
+
+| Table (schema v3) | Content |
+|---|---|
+| `account_profiles` | Key, name, currency, type, group, default flag |
+| `categories` | Categories created in the app |
+| `cost_tags` / `cost_splits` | Tags and split parts per purchase (parts add up to the Cost) |
+| `merchant_rules` | Description pattern → merchant name |
+| `edit_log` | Audit trail of edits made in the app |
+
 ## Screen flow
 `MainViewModel` checks `IVault.GetState()`:
 - `NotCreated` → **Setup** → creates key file + database → **Shell**
 - `Ready` → **Unlock** → **Shell**
 - `KeyFileMissing` / `DatabaseMissing` → **Problem** screen (never overwrites data)
 
-**Shell**: Account Overview and Costs show the stored history; the Import Centre imports and rolls back.
+**Shell**: Account Overview manages accounts and shows balances and transactions; Costs manages purchases (categories, tags, splits); the Import Centre imports into a chosen account and rolls back.
 **Shell** → Lock (button or Ctrl+L) closes the database, wipes the key and returns to **Unlock**.
 
 ## Data on disk (`%LOCALAPPDATA%\PersonalFinanceCommandCenter\`)

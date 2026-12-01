@@ -2,6 +2,24 @@
 
 All notable changes. Newest first. Each session should read the top entry to pick up where the last one stopped.
 
+## [0.5.0] Phase 4: account management and Costs management, 2026-12-01
+### Added
+- **Accounts** (Account Overview): add, rename, type, group, currency, default account, remove empty accounts (D53–D55).
+  Account cards show the **latest reliable balance** or why it is not certain, the date range and balance warnings (FORMULAS §F, D56).
+  Group totals per currency (D57), a "Balance checks" list (gaps between days, rows that do not add up), and the transaction list
+  with an account filter and search by description or amount.
+- **Import Centre**: "The bank sheet belongs to:" account selector; each account has its own history (D58).
+- **Costs**: search (description, merchant, amount), category / tag / person filters, totals per currency; tick purchases for
+  **bulk edit** (set category, use Excel category, add/remove tag); open a purchase to correct its category, edit tags and
+  **split** it over categories with a live "still to divide" line; create categories; merchant-name rules (D59–D62, FORMULAS §G).
+- Encrypted database **schema v3** (account profiles, categories, tags, splits, merchant rules, edit log); a Phase 3 database upgrades automatically (tested).
+- Online demo: made-up "Savings account" sample workbook to try a second account.
+- Tests: 223 pass in the cloud (213 core/ViewModel + 10 screen tests), including account and Costs contract tests run against both the encrypted store and the demo store.
+
+### Next (start of the next session)
+- Collect the user's feedback on Phase 4 (online demo), then start **Phase 5**: reconciliation (match bank movements to Costs rows,
+  internal transfer pairing between accounts, D64) and data-integrity checks.
+
 ## [0.4.0] Phase 3: history database and monthly importing, 2026-11-30
 ### Added
 - **History database** (encrypted, schema v2): import batches, bank transactions, Costs records, before/after versions, remembered column names and layouts (D46).

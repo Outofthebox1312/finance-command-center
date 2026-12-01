@@ -54,3 +54,27 @@ Text is compared after A8 normalisation **and ignoring capitals**; stored text i
 | E9 | **Applying** is one database transaction. Every change to an existing row stores the full row before and after (`record_versions`). A plan made before the history changed is refused (`history_revision`). | `HistoryStoreBase.ApplyImport` |
 | E10 | **Rollback** of an import: rows it added get status `rolled_back` (never physically deleted); each change it made is reversed **only if the row still looks exactly as that import left it**; otherwise the later change is kept and counted. | `HistoryStoreBase.Rollback` |
 | E11 | **Storage of money:** exact decimal text in invariant culture (`-45.10`), dates as `yyyy-MM-dd`. No floating point anywhere. | `SqliteHistoryStore` |
+
+## F. Account balances (Phase 4, SPEC §15)
+
+Code: `Core/Accounts/AccountBalances.cs`. Only rows of one account (key + currency) are used. Amount left values of different rows are **never added together**.
+
+| # | Rule | Code |
+|---|---|---|
+| F1 | **Level 1 per stored row:** `Initial amount + Cost − Amount left ≠ 0,00` → listed as "does not add up" (difference shown). | `ArithmeticFailures` |
+| F2 | **Same-day order:** within one Transaction Date, a row *ends* the day when no other row that day starts from its Amount left; a row *starts* the day when no other row ends at its Initial amount. Two zero-movement rows with the same balance do not count as linking to each other. The order is known when there is one end balance and one start balance. | `Ends`, `Starts` |
+| F3 | **Gap between days (balance discrepancy):** for consecutive dates, a break is reported only if **no** row of the later day starts from **any** possible end balance of the earlier day. Difference = later Initial amount − earlier Amount left. | `Breaks` |
+| F4 | **Latest reliable balance** = Amount left of the single row that ends the newest day, when it passes F1. Otherwise the balance is *not certain*: the row with the latest value date (then the most recently imported) is shown with the reason. | `Calculate` |
+| F5 | **Group total** = Σ latest balance of each account in the group, per currency; marked if any of them is not certain. | `GroupTotals` |
+
+## G. Costs management (Phase 4, SPEC §9)
+
+Code: `Core/Costs/CostModels.cs` (rules) and `Core/History/HistoryStoreBase.cs` (saving).
+
+| # | Rule | Code |
+|---|---|---|
+| G1 | **Effective category** = app correction if present, else the Excel value. Saving a correction equal to the Excel value removes the correction. | `SetCategoryOverrides` |
+| G2 | **Split:** at least 2 parts, no part 0,00, at most 2 decimals each, `Σ parts = Cost` exactly (otherwise refused with the difference). Parts are renumbered 1..n. | `CostRules.ValidateSplit` |
+| G3 | **Merchant:** the rule with the longest pattern contained in the description (A8 normalisation, ignoring capitals); without a match, the tidied description. | `CostRules.MerchantFor` |
+| G4 | **Listed total** on the Costs screen = Σ Cost of the listed purchases, per currency (never mixed, D4). | `CostsSectionViewModel.TotalsText` |
+| G5 | **Typed amounts** (split parts) follow A3: `12,50`, `1.234,56`, `1,234.56`; ambiguous `1.234` is refused. | `AmountParser.ParseTyped` |

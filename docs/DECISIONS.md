@@ -73,3 +73,18 @@ Add each new decision at the bottom with a date. Never put real financial data i
 | D50 | History screens | Account Overview and Costs show the stored history read-only in Phase 3 (newest first, max 300 rows listed). Editing, filtering and account settings follow in Phase 4. |
 | D51 | Checks with nothing new | Approving a workbook that adds nothing still records an import batch (0 added), so the import history shows every approved check. |
 | D52 | Review defaults confirmed | User confirmed (2026-11-30): a possible change keeps the stored version unless they choose otherwise; one more identical purchase than history holds is added (still listed for review). D47 stands. The user tried the Phase 3 demo and asked to start Phase 4. |
+
+| # | Topic | Decision (2026-12-01, Phase 4) |
+|---|---|---|
+| D53 | Account identity | Each account profile has a hidden, permanent **key** stored with its bank rows; the visible name can be renamed freely. The existing history keeps the key "Main account" (D44), which becomes the default account. Schema v3 creates it automatically on upgrade. |
+| D54 | Account currency | The currency (D4, SPEC §18) can only be changed while an account has no transactions; afterwards the app refuses and explains, because changing it would re-label stored amounts. Use a separate account for another currency. |
+| D55 | Removing accounts | Only an account without transactions that is not the default can be removed. History is never deleted. Changing accounts makes an open import preview stale (it must be checked again). |
+| D56 | Latest balance | Per account: same-day order is worked out from the balance chain; the latest balance is the Amount left of the single row that ends the newest day. If the order cannot be worked out, or that row does not add up, the balance is shown as **not certain** with the reason (SPEC §15). See FORMULAS.md §F. |
+| D57 | Group totals | Optional account group (free text). A group total adds the latest balance of each account in the group, **per currency**; accounts without a group are "Ungrouped". Historical Amount left values are never added up. |
+| D58 | Import account | The Import Centre has "The bank sheet belongs to:" (default account pre-selected). Changing it checks the open workbook again for that account. Each account is matched only against its own history. |
+| D59 | Category corrections | Corrections (single or bulk) are stored apart from the Excel values (D10). A correction equal to the Excel value is removed; "Use Excel category" resets. A bulk edit is one transaction. |
+| D60 | Splits | A purchase can be split into 2 or more parts that must add up **exactly** to its Cost (refunds: negative parts). The imported row is never changed. Category filters and the category list count split parts. Phase 6 reports will use the parts. |
+| D61 | Tags | Free-text tags (max 40 characters) compared ignoring capitals; the existing spelling is reused. Tags, splits, created categories and merchant rules do not change import matching. |
+| D62 | Merchant names | Display-only rules: a description containing the pattern shows the merchant name (longest pattern wins). Excel descriptions are not changed. The full deterministic rules engine (D13) comes later. |
+| D63 | Edit log | Edits made in the app (accounts, tags, splits, categories, merchant rules) are recorded in an `edit_log` table inside the encrypted database. |
+| D64 | Deferred from Phase 4 | Internal transfer pairing between accounts → Phase 5 (reconciliation). Manual exchange rates (D4) and allocation between Name 1 / Name 2 (D11) → Phase 6, where totals are calculated. Spending by description / month / person → Phases 6–7. |
